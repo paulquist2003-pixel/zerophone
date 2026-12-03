@@ -69,10 +69,13 @@ final class WebViewStore: NSObject, ObservableObject {
         webView.scrollView.backgroundColor = .systemBackground
         webView.underPageBackgroundColor = .systemBackground
 
-        // Safari > Ontwikkel > [iPhone] > Zerophone, ook met de TestFlight-build.
-        // LET OP: zet dit uit (verwijder deze regel of zet hem terug achter #if DEBUG)
-        // voordat de app naar de App Store gaat.
+        // Safari > Ontwikkel > [iPhone] > Zerophone. Alleen in Debug en in TestFlight-builds die
+        // met de schakelaar "Web Inspector aan" zijn gemaakt (vlag ZEROPHONE_INSPECTABLE, zie
+        // testflight.yml). Standaard uit: wie het toestel en een vertrouwde Mac heeft, kan anders
+        // de inlogcookies en DM's uitlezen. Een build met de vlag nooit naar de App Store sturen.
+        #if DEBUG || ZEROPHONE_INSPECTABLE
         webView.isInspectable = true
+        #endif
 
         webView.navigationDelegate = self
         webView.uiDelegate = self

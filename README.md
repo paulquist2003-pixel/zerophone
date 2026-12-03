@@ -121,7 +121,10 @@ automatisch (lokaal: `cd tests && npm ci && npm test`).
 
 ### Debuggen met Safari Web Inspector (werkt met de TestFlight-build)
 
-De webviews staan in de testfase op inspecteerbaar, dus je hebt geen Xcode nodig.
+Standaard staat de Web Inspector uit in TestFlight-builds. Wil je debuggen, start dan
+de workflow TestFlight met het vinkje **Web Inspector aan**; dan heb je geen Xcode
+nodig. Stuur zo'n build nooit naar de App Store of naar externe testers: met het
+toestel en een vertrouwde Mac zijn dan de inlogcookies en DM's uit te lezen.
 
 1. **iPhone:** Instellingen > Apps > Safari > Geavanceerd > zet **Webinspecteur** aan.
 2. **Mac:** Safari > Instellingen > Geavanceerd > zet **Functies voor webontwikkelaars
@@ -145,8 +148,8 @@ In de console van die pagina:
 
 Met de elementinspector zoek je nieuwe selectors; zet ze in `rules.json`.
 
-**Voor de App Store:** `isInspectable` staat in `WebViewStore.swift` ook in Release aan.
-Zet dat uit voordat de app naar de App Store gaat.
+**Voor de App Store:** gebruik alleen een build die zonder het vinkje **Web Inspector
+aan** is gemaakt (het log van de stap Archiveren zegt "Web Inspector staat uit").
 
 Later kun je `rules.json` online zetten (bijv. op GitHub) en de URL invullen in
 `RulesStore.remoteURL`; verhoog dan `version` bij elke wijziging. De app haalt de
