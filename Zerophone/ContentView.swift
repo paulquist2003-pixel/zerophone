@@ -13,6 +13,11 @@ struct ContentView: View {
     @ObservedObject private var health = HealthStore.shared
     @Environment(\.scenePhase) private var scenePhase
     @State private var tab = AppTab.instagram
+    @ObservedObject private var reminders = ReminderStore.shared
+    @State private var showSettings = false
+    /// Het onderdeel waarvan de bedenktijd om is; de app vraagt of je het nog steeds wilt.
+    @State private var question: FilterSection?
+    @State private var leftAt: Date?
     @State private var showOnboarding = !UserDefaults.standard.bool(forKey: "zerophone.onboardingDone")
 
     var body: some View {
@@ -20,7 +25,7 @@ struct ContentView: View {
             PlatformScreen(store: instagram)
                 .tabItem { Label(Platform.instagram.displayName, systemImage: Platform.instagram.systemImage) }
                 .tag(AppTab.instagram)
-            ZerophoneTab(showInstagram: { tab = .instagram })
+            ZerophoneTab(showSettings: $showSettings, showInstagram: { tab = .instagram })
                 .tabItem { Label("Zerophone", systemImage: "circle.slash") }
                 .badge(health.anyBroken ? Text("!") : nil)
                 .tag(AppTab.zerophone)
@@ -29,16 +34,39 @@ struct ContentView: View {
             instagram.installScripts(rules)
         }
         .onChange(of: settings.revision) { _, _ in
-            instagram.settingsChanged()
+            instagram.settingsChanged(byClock: settings.lastChangeByClock)
+            if settings.lastChangeByClock { instagram.showBanner("De tijd is om. Het staat weer dicht.") }
+        }
+        // Loopt een bedenktijd of tijdelijke opening af terwijl de app open staat, dan geldt dat meteen.
+        .task(id: settings.state) {
+            while !Task.isCancelled, let due = settings.nextDue() {
+                try? await Task.sleep(nanoseconds: UInt64(max(0.1, due.timeIntervalSinceNow) * 1_000_000_000))
+                guard !Task.isCancelled else { return }
+                checkClock()
+            }
+        }
+        .onChange(of: reminders.openMessages, initial: true) { _, open in
+            guard open else { return }
+            reminders.handled()
+            leftAt = nil
+            showSettings = false
+            tab = .instagram
+            instagram.openMessages()
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active {
-                settings.applyDue()            // wat in de wacht stond en aan de beurt is
+                checkClock()
+                if let left = leftAt { instagram.returned(afterSeconds: Date().timeIntervalSince(left)) }
+                leftAt = nil
                 UsageStore.shared.begin()
             } else {
                 if phase == .inactive { instagram.captureSnapshot() }
+                if phase == .background { leftAt = Date() }
                 UsageStore.shared.end()
             }
+        }
+        .sheet(item: $question) { section in
+            OpenQuestionView(section: section) { question = nil }
         }
         .fullScreenCover(isPresented: $showOnboarding) {
             OnboardingView {
@@ -52,6 +80,20 @@ struct ContentView: View {
 enum AppTab: Hashable { case instagram, zerophone }
 
 extension ContentView {
+    /// Toepassen wat aan de beurt is, en vragen als er een bedenktijd om is. Niet over de eerste
+    /// start of de instellingen heen; in de instellingen staat de vraag bij de schakelaar.
+    private func checkClock() {
+        settings.applyDue()
+        guard !showOnboarding, !showSettings else { return }
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "zerophone.testQuestion") {   // schermafdruk in de UI-test
+            question = .blockReels
+            return
+        }
+        #endif
+        question = settings.question()
+    }
+
     /// Nog eens op de open tab tikken roept de setter aan met dezelfde waarde: dan naar boven.
     private var tabSelection: Binding<AppTab> {
         Binding(get: { tab }, set: { new in

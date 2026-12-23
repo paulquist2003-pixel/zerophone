@@ -9,6 +9,7 @@ final class WebViewTests: XCTestCase {
     private var store: WebViewStore!
     private var window: UIWindow!
     private var opened: [URL] = []
+    private var startedInMessages = false
 
     private static var warmedUp = false
 
@@ -34,6 +35,9 @@ final class WebViewTests: XCTestCase {
 
     override func setUp() async throws {
         opened = []
+        // Zonder vorige pagina gaat een blokkade naar de startpagina; hier is dat de feed.
+        startedInMessages = ZerophoneSettings.shared.startInMessages
+        ZerophoneSettings.shared.setStartInMessages(false)
         // Zonder scene telt de WebView als onzichtbaar en mag iOS het webproces pauzeren.
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         window = UIWindow(windowScene: scene)
@@ -48,6 +52,7 @@ final class WebViewTests: XCTestCase {
     }
 
     override func tearDown() async throws {
+        ZerophoneSettings.shared.setStartInMessages(startedInMessages)
         window.isHidden = true
         window = nil
         store = nil
