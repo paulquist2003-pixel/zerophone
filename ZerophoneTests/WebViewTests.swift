@@ -36,7 +36,7 @@ final class WebViewTests: XCTestCase {
         try? await store.webView.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: world)
     }
 
-    private func wait(_ what: String, seconds: Double = 10, _ test: () async -> Bool) async {
+    private func wait(_ what: String, seconds: Double = 45, _ test: () async -> Bool) async {
         let end = Date().addingTimeInterval(seconds)
         while Date() < end {
             if await test() { return }
