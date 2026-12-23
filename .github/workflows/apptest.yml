@@ -60,6 +60,11 @@ jobs:
             -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" 2>&1 \
             | grep --line-buffered -E "error:|warning: |\*\* "
 
+      # Een koude simulator is soms te traag: "Timed out waiting for AX loaded notification".
+      - name: Simulator helemaal opstarten
+        timeout-minutes: 10
+        run: xcrun simctl bootstatus "$UDID" -b
+
       - name: Tests
         timeout-minutes: 20
         run: |

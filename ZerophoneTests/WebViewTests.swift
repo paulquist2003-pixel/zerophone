@@ -14,7 +14,10 @@ final class WebViewTests: XCTestCase {
         opened = []
         store = WebViewStore(platform: .instagram)
         store.openOutside = { [weak self] in self?.opened.append($0) }
-        window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        // Zonder scene telt de WebView als onzichtbaar en mag iOS het webproces pauzeren.
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
         window.rootViewController = UIViewController()
         window.rootViewController?.view.addSubview(store.webView)
         store.webView.frame = window.bounds
