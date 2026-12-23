@@ -1,6 +1,6 @@
 # Bouwt, ondertekent en uploadt Zerophone naar TestFlight. Geen Xcode op je eigen Mac nodig.
 # Starten: GitHub > Actions > TestFlight > Run workflow.
-# Benodigde secrets (Settings > Secrets and variables > Actions), zie README:
+# Benodigde secrets (omgeving "apple", gezet door signing/4-zet-secrets.sh), zie README:
 #   APPLE_TEAM_ID, CERT_P12_BASE64, CERT_PASSWORD, PROFILE_BASE64,
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8
 name: TestFlight
@@ -19,6 +19,7 @@ permissions:
 jobs:
   testflight:
     runs-on: macos-26
+    environment: apple   # Apple-secrets: alleen vanaf main en na goedkeuring van Paul
     env:
       BUNDLE_ID: nl.paulquist.zerophone
     steps:

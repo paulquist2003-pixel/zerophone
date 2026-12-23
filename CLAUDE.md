@@ -48,6 +48,8 @@ Communiceer in het Nederlands, direct en zonder em-dashes.
   interne API, geen wachtwoorden opslaan, geen gegevens naar eigen servers, geen downloads.
 
 ## Niet doen
+- Runs die op goedkeuring voor de omgeving `apple` wachten nooit zelf goedkeuren, ook niet via de API.
+  Meld aan Paul dat de run klaarstaat, met de link. Zet Apple-secrets nooit terug als repo-secret.
 - Nooit een `WKWebView` maken vóór het eerste venster (dus niet in `ZerophoneApp.init` of via
   `WebViewStore.instagram` daar): de app crasht dan bij de eerste tik (build 10, iOS 27).
 - Geen wachtwoorden, sleutels of tokens in code, documenten of formulieren.
