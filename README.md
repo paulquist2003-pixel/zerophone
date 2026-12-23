@@ -42,6 +42,14 @@ gecontroleerd; `window.__SV_state().feedFilter` toont `ended` en `spacer`.
 Facebook-pagina's gaan naar Safari. Laadt de eerste pagina niet, dan toont de app een foutscherm
 met "Opnieuw". Bij de eerste start toont de app een uitleg in vier pagina's.
 
+**Link openen:** kopieer een Instagram-link uit een andere app en plak hem in de tab Zerophone.
+Hij opent dan met het filter erop in plaats van in Safari.
+
+**Filtercontrole:** het filter meldt per bezochte feed of profielpagina of het de pagina nog
+herkent (`filter.js`, onderdeel 7; `HealthStore`). Drie keer achter elkaar niets herkend: een
+uitroepteken op de tab Zerophone. "Deel controle" maakt een tekst met alleen aantallen, snelheid
+en versies, genoeg om te zien wat er stuk is zonder kabel en Mac.
+
 ## Installeren via TestFlight (zonder Xcode)
 
 GitHub bouwt de app op een Mac in de cloud, ondertekent hem en zet hem in TestFlight.
@@ -102,6 +110,11 @@ Builds verlopen na 90 dagen; dan draai je de workflow opnieuw.
 schijf) en zet die map nooit in iCloud of GitHub. Kwijt is niet erg: dan maak je een
 nieuw certificaat en profiel aan.
 
+De workflow **App-tests** draait bij elke push die de app raakt: hij start Zerophone op een
+iPhone-simulator, tikt erin, draait de Swift-tests en het filter in een echte WKWebView en bewaart
+schermafdrukken (artifact `schermafdrukken`). Er wordt niet ingelogd, dus de echte feed zit er
+niet in.
+
 De workflow **Build IPA** bouwt alleen een ongesigneerde versie. Die is handig om snel
 te zien of de code compileert, zonder secrets.
 
@@ -133,6 +146,10 @@ toestel en een vertrouwde Mac zijn dan de inlogcookies en DM's uit te lezen.
    tab die je wilt inspecteren.
 4. Mac Safari: **Ontwikkel > [je iPhone] > Zerophone > instagram.com** (of
    snapchat.com). Er opent een inspector met elementen, console en netwerk.
+
+Het filter draait in een eigen JavaScript-wereld, zodat de scripts van de site het niet zien.
+Kies daarom in de console eerst de context **zerophone** (keuzelijst onderin de console); in de
+gewone context bestaan de functies hieronder niet.
 
 In de console van die pagina:
 
@@ -170,6 +187,8 @@ CLAUDE.md                werkregels voor Claude-sessies in deze repo
 .github/workflows/
   testflight.yml         ondertekende build + upload naar TestFlight
   build.yml              snelle ongesigneerde build (compileertest)
+  apptest.yml            Swift- en UI-tests op een iPhone-simulator, met schermafdrukken
+  crashes.yml            crashmeldingen uit TestFlight opvragen (alleen handmatig)
   filtertest.yml         jsdom-tests van filter.js en rules.json (Linux)
   status.yml             build-status in App Store Connect opvragen
   tester.yml             TestFlight-tester toevoegen
