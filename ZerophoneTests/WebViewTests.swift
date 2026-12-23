@@ -10,18 +10,41 @@ final class WebViewTests: XCTestCase {
     private var window: UIWindow!
     private var opened: [URL] = []
 
+    private static var warmedUp = false
+
+    /// Op een verse simulator stond de derde WebView 28 tot 190 seconden stil, vermoedelijk omdat dan
+    /// voor het eerst een nieuw webproces moet starten. Hier eerst met kale WebViews, zonder code van
+    /// Zerophone: het log laat zien of die ook stilstaan, en de tests daarna meten het filter.
+    private func warmUp() async {
+        guard !Self.warmedUp else { return }
+        Self.warmedUp = true
+        executionTimeAllowance = 600
+        for i in 1...4 {
+            let start = Date()
+            let plain = WKWebView(frame: window.bounds)
+            window.rootViewController?.view.addSubview(plain)
+            plain.loadHTMLString("<title>klaar</title>", baseURL: URL(string: "https://www.instagram.com/")!)
+            while plain.title != "klaar" && Date().timeIntervalSince(start) < 240 {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+            NSLog("OPWARMEN kale WebView %d: %.1f s, %@", i, Date().timeIntervalSince(start), plain.title ?? "geen")
+            plain.removeFromSuperview()
+        }
+    }
+
     override func setUp() async throws {
         opened = []
-        store = WebViewStore(platform: .instagram)
-        store.openOutside = { [weak self] in self?.opened.append($0) }
         // Zonder scene telt de WebView als onzichtbaar en mag iOS het webproces pauzeren.
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
         window.rootViewController = UIViewController()
+        window.isHidden = false
+        await warmUp()
+        store = WebViewStore(platform: .instagram)
+        store.openOutside = { [weak self] in self?.opened.append($0) }
         window.rootViewController?.view.addSubview(store.webView)
         store.webView.frame = window.bounds
-        window.isHidden = false
     }
 
     override func tearDown() async throws {
@@ -113,6 +136,21 @@ final class WebViewTests: XCTestCase {
         store.handleRoute("/reel/CCC/")
         XCTAssertEqual(store.bannerText, WebViewStore.swipeBlockedText)
         store.webView.stopLoading()
+    }
+
+    /// Meting op de echte site (niet ingelogd), geen oordeel: wat gebeurt er na een tik op zoeken?
+    /// "zelfde" is waar zolang de pagina niet opnieuw is geladen.
+    func testMetingZoekenOpDeEchteSite() async {
+        store.loadIfNeeded()
+        let end = Date().addingTimeInterval(45)
+        while !store.isReady && Date() < end { try? await Task.sleep(nanoseconds: 200_000_000) }
+        let tik = await js("window.zelfde = 1; const a = document.querySelector('a[href^=\"/explore\"]'); if (!a) return 'geen link'; a.click(); return a.getAttribute('href')") as? String
+        print("METING zoeken: tik op \(tik ?? "niets")")
+        for second in stride(from: 0, through: 24, by: 3) {
+            let state = await js("return [location.pathname, 'zelfde=' + (window.zelfde === 1), document.readyState, 'invoer=' + document.querySelectorAll('input').length, 'links=' + document.querySelectorAll('a').length, 'posts=' + document.querySelectorAll('a[href*=\"/p/\"],a[href*=\"/reel/\"]').length, 'tekst=' + (document.body ? document.body.innerText.length : -1)].join(' ')") as? String
+            print("METING zoeken na \(second) s: \(state ?? "geen antwoord") laadt=\(store.webView.isLoading)")
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+        }
     }
 
     func testPaginaOpentSafariNietUitZichzelf() async {
