@@ -10,8 +10,9 @@ import WebKit
 final class WebViewStore: NSObject, ObservableObject {
     static let swipeBlockedText = "Eén video bekijken mag, doorswipen niet"
 
-    /// De enige webview van de app. Wordt al bij de start van de app gemaakt en begint dan
-    /// meteen te laden (zie ZerophoneApp), zodat Instagram er sneller staat.
+    /// De enige webview van de app. Wordt gemaakt zodra het venster er staat en begint dan
+    /// meteen te laden (zie ZerophoneApp). Nooit eerder aanroepen: een webview van vóór het
+    /// venster laat de app crashen bij de eerste tik.
     static let instagram = WebViewStore(platform: .instagram)
 
     /// Zo lang blijft het eigen laadscherm hooguit staan na de eerste paginalading, als het
@@ -88,10 +89,6 @@ final class WebViewStore: NSObject, ObservableObject {
 
         webView.allowsBackForwardNavigationGestures = true
         webView.allowsLinkPreview = false
-        // Niet doen (build 10, crash op iOS 27 bij de eerste tik): de klasse van de binnenste view
-        // van de webview (WKContentView) verwisselen om de balk boven het toetsenbord weg te halen,
-        // en keyboardDismissMode op de scrollview. Het crashlog liet een crash zien in de
-        // aanraakverwerking (-[UIGestureRecognizer _delayTouch:forEvent:], nil in een array).
         if let ua = platform.customUserAgent {
             webView.customUserAgent = ua
         }
