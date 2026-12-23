@@ -34,6 +34,11 @@ final class WebViewStore: NSObject, ObservableObject {
     private var lastTapAt = Date.distantPast
 
     static let inboxURL = URL(string: "https://www.instagram.com/direct/inbox/")!
+    /// Uitgelogd toont Instagram op de inbox een lege pagina; dan eerst inloggen. `next` is van de
+    /// site zelf en brengt je daarna naar de inbox.
+    static let loginURL = URL(string: "https://www.instagram.com/accounts/login/?next=%2Fdirect%2Finbox%2F")!
+    private static let signedInKey = "zerophone.signedIn"
+    private var sentToLogin = false
     /// Na zo lang weg te zijn geweest begin je weer in de inbox (als je dat zo hebt gekozen).
     static let awayLimit: TimeInterval = 30 * 60
 
@@ -41,9 +46,41 @@ final class WebViewStore: NSObject, ObservableObject {
     var startURL: URL {
         let settings = ZerophoneSettings.shared
         if platform == .instagram, settings.current.messagesOnly || settings.startInMessages {
-            return Self.inboxURL
+            return messagesURL
         }
         return platform.startURL
+    }
+
+    /// De inbox, of het inlogscherm zolang er niemand is ingelogd.
+    private var messagesURL: URL {
+        let known = UserDefaults.standard.object(forKey: Self.signedInKey) as? Bool
+        // Nog niet eerder gekeken: met "Alleen berichten" is dit een bestaande gebruiker.
+        return Self.messagesURL(signedIn: known ?? ZerophoneSettings.shared.current.messagesOnly)
+    }
+
+    static func messagesURL(signedIn: Bool) -> URL { signedIn ? inboxURL : loginURL }
+
+    static func needsLogin(path: String, signedIn: Bool) -> Bool {
+        !signedIn && PlatformRules.normalized(path).hasPrefix("/direct/")
+    }
+
+    /// Kijkt alleen of er een inlogcookie van Instagram is, nooit naar de inhoud ervan. Staat er
+    /// uitgelogd toch een berichtenpagina, dan één keer per start door naar het inlogscherm.
+    private func checkSignIn() {
+        guard platform == .instagram else { return }
+        webView.configuration.websiteDataStore.httpCookieStore.getAllCookies { cookies in
+            let signedIn = cookies.contains {
+                $0.name == "sessionid" && !$0.value.isEmpty && $0.domain.hasSuffix("instagram.com")
+            }
+            Task { @MainActor [weak self] in
+                UserDefaults.standard.set(signedIn, forKey: Self.signedInKey)
+                guard let self, !self.sentToLogin, let url = self.webView.url,
+                      self.currentRules?.isAllowedHost(url.host) == true,
+                      Self.needsLogin(path: url.path, signedIn: signedIn) else { return }
+                self.sentToLogin = true
+                self.webView.load(URLRequest(url: Self.loginURL))
+            }
+        }
     }
 
     @Published var bannerText: String?
@@ -303,7 +340,7 @@ final class WebViewStore: NSObject, ObservableObject {
         didLoad = true
         if let path = webView.url?.path, PlatformRules.normalized(path).hasPrefix("/direct/") { return }
         lastWasSingleView = false
-        webView.load(URLRequest(url: Self.inboxURL))
+        webView.load(URLRequest(url: messagesURL))
     }
 
     /// Wie in de berichten begint, moet ook zonder knop van de site zelf naar de feed kunnen.
@@ -631,6 +668,7 @@ extension WebViewStore: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         endRefreshing()
+        checkSignIn()
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {

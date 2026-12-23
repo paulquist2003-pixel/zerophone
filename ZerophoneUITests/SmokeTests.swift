@@ -54,6 +54,11 @@ final class SmokeTests: XCTestCase {
     func testZoekenEnSnelheid() {
         let app = launch(onboarded: true)
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 30))
+        // Een nieuwe gebruiker begint bij het inloggen; het vergrootglas staat op de feed.
+        app.tabBars.buttons["Zerophone"].tap()
+        let feed = app.buttons["Naar de feed"].firstMatch
+        for _ in 0..<4 where !(feed.exists && feed.isHittable) { app.swipeUp() }
+        feed.tap()
         sleep(12)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.675, dy: 0.88)).tap()
         sleep(1)

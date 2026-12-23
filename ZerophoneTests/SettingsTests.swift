@@ -109,6 +109,15 @@ final class SettingsTests: XCTestCase {
         XCTAssertFalse(may("https://m.facebook.com/login.php"))
     }
 
+    /// Uitgelogd bleef de inbox een lege witte pagina (gezien op de simulator, 23-12).
+    func testUitgelogdNaarHetInlogscherm() {
+        XCTAssertEqual(WebViewStore.messagesURL(signedIn: false).path, "/accounts/login")
+        XCTAssertEqual(WebViewStore.messagesURL(signedIn: true), WebViewStore.inboxURL)
+        XCTAssertTrue(WebViewStore.needsLogin(path: "/direct/inbox/", signedIn: false))
+        XCTAssertFalse(WebViewStore.needsLogin(path: "/direct/inbox/", signedIn: true))
+        XCTAssertFalse(WebViewStore.needsLogin(path: "/accounts/login/", signedIn: false))
+    }
+
     func testKijkmomenten() {
         XCTAssertEqual(ReminderStore.cleaned([1200, 750, 750, -1, 1440]), [750, 1200])
         let requests = ReminderStore.requests(for: [1200, 750, 750])
