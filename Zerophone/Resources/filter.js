@@ -442,7 +442,8 @@
   var SEARCH_WAIT_MS = 2500;
   var sip = cfg.searchInPlace || null;
   var search = { on: false, timer: null, result: 'nvt' };
-  var coverCss = sip ? sip.coverSelectors.join(',') + '{visibility:hidden!important;pointer-events:none!important}' : '';
+  var coverCss = sip ? sip.coverSelectors.join(',') + '{visibility:hidden!important;pointer-events:none!important}\n' +
+    sip.showSelectors.join(',') + '{visibility:visible!important;pointer-events:auto!important}' : '';
 
   function checkSearchInput() {
     search.timer = null;

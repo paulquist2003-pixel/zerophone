@@ -63,6 +63,8 @@ struct SearchInPlace: Codable, Hashable {
     let inputSelector: String
     /// Wat op dit pad onzichtbaar blijft.
     let coverSelectors: [String]
+    /// Uitzondering daarop: profielfoto's bij zoekresultaten. Moet specifieker zijn dan de dekking.
+    let showSelectors: [String]
 }
 
 /// Regels per platform. Paden worden genormaliseerd naar kleine letters met een

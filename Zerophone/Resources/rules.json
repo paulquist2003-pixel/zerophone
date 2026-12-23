@@ -11,7 +11,8 @@
       "searchInPlace": {
         "path": "/explore/",
         "inputSelector": "input",
-        "coverSelectors": ["img", "video", "canvas", "a[href*='/p/']", "a[href*='/reel/']", "a[href*='/tv/']"]
+        "coverSelectors": ["img", "video", "canvas", "a[href*='/p/']", "a[href*='/reel/']", "a[href*='/tv/']"],
+        "showSelectors": ["a[href]:not([href*='/p/']):not([href*='/reel/']):not([href*='/tv/']):not([href*='/reels/']):not([href*='/explore/']) img"]
       },
       "blockedExactPaths": [],
       "blockedPathPrefixes": ["/reels/", "/explore/"],

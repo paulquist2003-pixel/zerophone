@@ -741,7 +741,7 @@ async function testRulesContract() {
     if (p.searchInPlace) {
       const s = p.searchInPlace;
       check(`${name}: searchInPlace komt overeen met struct en heeft een redirect als vangnet`,
-        Object.keys(s).sort().join() === 'coverSelectors,inputSelector,path' && Array.isArray(s.coverSelectors) && !!p.redirects[s.path], s);
+        Object.keys(s).sort().join() === 'coverSelectors,inputSelector,path,showSelectors' && Array.isArray(s.coverSelectors) && !!p.redirects[s.path], s);
     }
     if (p.hostPathAllow) {
       const okMap = Object.entries(p.hostPathAllow).every(([h, list]) => p.allowedHostSuffixes.includes(h) && Array.isArray(list) && list.every((x) => typeof x === 'string' && x.startsWith('/') && x === x.toLowerCase()));
@@ -982,7 +982,7 @@ async function testSearchInPlace() {
     env.d.getElementById(id).dispatchEvent(ev);
     return ev.defaultPrevented;
   };
-  const grid = '<input id="q"><img id="g"><a id="p" href="/p/X/"><span>post</span></a>';
+  const grid = '<input id="q"><img id="g"><a id="p" href="/p/X/"><span>post</span><img id="pi"></a><a href="/anna/"><img id="av"></a><a href="/reels/X/"><img id="ri"></a>';
 
   const env = makeEnv({ url, html });
   await sleep(250);
@@ -995,6 +995,8 @@ async function testSearchInPlace() {
   env.d.getElementById('m').innerHTML = grid;
   await Promise.resolve();
   check('raster onzichtbaar vóór het tekenen (microtaak)', vis(env, 'g') === 'hidden' && vis(env, 'p') === 'hidden');
+  check('profielfoto bij een zoekresultaat zichtbaar', vis(env, 'av') === 'visible');
+  check('foto in een post- of reellink onzichtbaar', vis(env, 'pi') === 'hidden' && vis(env, 'ri') === 'hidden');
   check('zoekveld zichtbaar', vis(env, 'q') === 'visible');
   await sleep(2700);
   check('zoekveld gevonden: geen vangnet', env.byType('searchFallback').length === 0 && env.w.__SV_diagnose().zoekenZonderHerladen === 'werkt');
