@@ -36,6 +36,18 @@ for path in crashes:
             print("  gecrashte thread", t.get("queue") or t.get("name"))
             frames(images, t.get("frames"))
 
+# Een test die over de tijd gaat, krijgt van Xcode een spindump: waar hing de hoofdthread?
+for path in glob.glob(folder + "/*"):
+    if path.endswith((".ips", ".png", ".jpg", ".jpeg", ".heic", ".json")):
+        continue
+    text = open(path, errors="replace").read()
+    print("BIJLAGE", os.path.basename(path), len(text), "tekens")
+    start = text.find("Zerophone [")
+    main = text.find("com.apple.main-thread", start)
+    if start >= 0 and main >= 0:
+        for line in text[main - 60:].splitlines()[:110]:
+            print("    " + line[:200])
+
 try:
     manifest = json.load(open(folder + "/manifest.json"))
 except OSError:
