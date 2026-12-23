@@ -110,9 +110,11 @@ final class SettingsTests: XCTestCase {
     }
 
     /// Uitgelogd bleef de inbox een lege witte pagina (gezien op de simulator, 23-12).
-    func testUitgelogdNaarHetInlogscherm() {
-        XCTAssertEqual(WebViewStore.messagesURL(signedIn: false).path, "/accounts/login")
-        XCTAssertEqual(WebViewStore.messagesURL(signedIn: true), WebViewStore.inboxURL)
+    func testUitgelogdNietNaarDeInbox() {
+        XCTAssertEqual(WebViewStore.messagesURL(signedIn: false, messagesOnly: false), Platform.instagram.startURL)
+        XCTAssertEqual(WebViewStore.messagesURL(signedIn: false, messagesOnly: true), WebViewStore.loginURL)
+        XCTAssertEqual(WebViewStore.messagesURL(signedIn: true, messagesOnly: false), WebViewStore.inboxURL)
+        XCTAssertEqual(WebViewStore.messagesURL(signedIn: true, messagesOnly: true), WebViewStore.inboxURL)
         XCTAssertTrue(WebViewStore.needsLogin(path: "/direct/inbox/", signedIn: false))
         XCTAssertFalse(WebViewStore.needsLogin(path: "/direct/inbox/", signedIn: true))
         XCTAssertFalse(WebViewStore.needsLogin(path: "/accounts/login/", signedIn: false))

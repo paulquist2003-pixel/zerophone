@@ -34,8 +34,8 @@ final class WebViewStore: NSObject, ObservableObject {
     private var lastTapAt = Date.distantPast
 
     static let inboxURL = URL(string: "https://www.instagram.com/direct/inbox/")!
-    /// Uitgelogd toont Instagram op de inbox een lege pagina; dan eerst inloggen. `next` is van de
-    /// site zelf en brengt je daarna naar de inbox.
+    /// Alleen voor "Alleen berichten" zonder ingelogd te zijn: de voorpagina stuurt dan door naar de
+    /// inbox. `next` is van de site zelf en brengt je na het inloggen naar de inbox.
     static let loginURL = URL(string: "https://www.instagram.com/accounts/login/?next=%2Fdirect%2Finbox%2F")!
     private static let signedInKey = "zerophone.signedIn"
     private var sentToLogin = false
@@ -51,21 +51,25 @@ final class WebViewStore: NSObject, ObservableObject {
         return platform.startURL
     }
 
-    /// De inbox, of het inlogscherm zolang er niemand is ingelogd.
+    /// De inbox. Uitgelogd toont Instagram daar een lege pagina; dan de voorpagina, met "Log in".
     private var messagesURL: URL {
+        let messagesOnly = ZerophoneSettings.shared.current.messagesOnly
         let known = UserDefaults.standard.object(forKey: Self.signedInKey) as? Bool
         // Nog niet eerder gekeken: met "Alleen berichten" is dit een bestaande gebruiker.
-        return Self.messagesURL(signedIn: known ?? ZerophoneSettings.shared.current.messagesOnly)
+        return Self.messagesURL(signedIn: known ?? messagesOnly, messagesOnly: messagesOnly)
     }
 
-    static func messagesURL(signedIn: Bool) -> URL { signedIn ? inboxURL : loginURL }
+    static func messagesURL(signedIn: Bool, messagesOnly: Bool) -> URL {
+        if signedIn { return inboxURL }
+        return messagesOnly ? loginURL : Platform.instagram.startURL
+    }
 
     static func needsLogin(path: String, signedIn: Bool) -> Bool {
         !signedIn && PlatformRules.normalized(path).hasPrefix("/direct/")
     }
 
     /// Kijkt alleen of er een inlogcookie van Instagram is, nooit naar de inhoud ervan. Staat er
-    /// uitgelogd toch een berichtenpagina, dan één keer per start door naar het inlogscherm.
+    /// uitgelogd toch een berichtenpagina, dan één keer per start door naar waar je kunt inloggen.
     private func checkSignIn() {
         guard platform == .instagram else { return }
         webView.configuration.websiteDataStore.httpCookieStore.getAllCookies { cookies in
@@ -78,7 +82,7 @@ final class WebViewStore: NSObject, ObservableObject {
                       self.currentRules?.isAllowedHost(url.host) == true,
                       Self.needsLogin(path: url.path, signedIn: signedIn) else { return }
                 self.sentToLogin = true
-                self.webView.load(URLRequest(url: Self.loginURL))
+                self.webView.load(URLRequest(url: self.messagesURL))
             }
         }
     }
