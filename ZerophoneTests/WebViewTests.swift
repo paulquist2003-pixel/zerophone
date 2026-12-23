@@ -10,18 +10,41 @@ final class WebViewTests: XCTestCase {
     private var window: UIWindow!
     private var opened: [URL] = []
 
+    private static var warmedUp = false
+
+    /// Op een verse simulator stond de derde WebView 28 tot 190 seconden stil, vermoedelijk omdat dan
+    /// voor het eerst een nieuw webproces moet starten. Hier eerst met kale WebViews, zonder code van
+    /// Zerophone: het log laat zien of die ook stilstaan, en de tests daarna meten het filter.
+    private func warmUp() async {
+        guard !Self.warmedUp else { return }
+        Self.warmedUp = true
+        executionTimeAllowance = 600
+        for i in 1...4 {
+            let start = Date()
+            let plain = WKWebView(frame: window.bounds)
+            window.rootViewController?.view.addSubview(plain)
+            plain.loadHTMLString("<title>klaar</title>", baseURL: URL(string: "https://www.instagram.com/")!)
+            while plain.title != "klaar" && Date().timeIntervalSince(start) < 240 {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+            NSLog("OPWARMEN kale WebView %d: %.1f s, %@", i, Date().timeIntervalSince(start), plain.title ?? "geen")
+            plain.removeFromSuperview()
+        }
+    }
+
     override func setUp() async throws {
         opened = []
-        store = WebViewStore(platform: .instagram)
-        store.openOutside = { [weak self] in self?.opened.append($0) }
         // Zonder scene telt de WebView als onzichtbaar en mag iOS het webproces pauzeren.
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
         window.rootViewController = UIViewController()
+        window.isHidden = false
+        await warmUp()
+        store = WebViewStore(platform: .instagram)
+        store.openOutside = { [weak self] in self?.opened.append($0) }
         window.rootViewController?.view.addSubview(store.webView)
         store.webView.frame = window.bounds
-        window.isHidden = false
     }
 
     override func tearDown() async throws {
