@@ -259,7 +259,12 @@ final class WebViewStore: NSObject, ObservableObject {
     func settingsChanged() {
         installScripts(RulesStore.shared.rules)
         lastHandledPath = nil
-        if didLoad, webView.url != nil {
+        guard didLoad, let url = webView.url else { return }
+        // Staat er nu een pagina open die net dicht is gezet, dan houdt het filter het herladen
+        // zelf tegen en zou de pagina blijven staan: ga dan naar de startpagina.
+        if let rules = currentRules, rules.isBlocked(path: url.path) || rules.redirect(for: url.path) != nil {
+            webView.load(URLRequest(url: startURL))
+        } else {
             webView.reload()
         }
     }
@@ -287,6 +292,9 @@ final class WebViewStore: NSObject, ObservableObject {
     func openPasted(_ text: String) -> Bool {
         guard let url = Self.instagramLink(in: text) else { return false }
         didLoad = true
+        // Een geplakte link is een bewuste keuze, geen doorswipen vanaf de vorige video.
+        lastWasSingleView = false
+        lastHandledPath = nil
         webView.load(URLRequest(url: url))
         return true
     }
@@ -584,6 +592,7 @@ extension WebViewStore: WKNavigationDelegate {
         readyFallbackTask?.cancel()
         readyFallbackTask = nil
         isReady = false
+        hasCommittedPage = false   // lukt het herladen niet (offline), dan het foutscherm met Opnieuw
         resumeSnapshot = lastSnapshot
         if webView.url != nil {
             webView.reload()

@@ -147,15 +147,23 @@ final class UsageStore: ObservableObject {
         return Int(seconds / 60)
     }
 
-    /// Gemiddeld aantal minuten per dag over de laatste zeven dagen, vandaag meegeteld.
+    /// Gemiddeld aantal minuten per dag over de laatste zeven dagen, vandaag meegeteld. In de
+    /// eerste week tellen alleen de dagen sinds het eerste gebruik.
     func weekAverageMinutes(now: Date = Date()) -> Int {
-        var seconds = 0.0
+        Self.averageMinutes(secondsPerDay, running: startedAt.map { max(0, now.timeIntervalSince($0)) } ?? 0, now: now)
+    }
+
+    static func averageMinutes(_ secondsPerDay: [String: Double], running: Double, now: Date) -> Int {
+        let first = secondsPerDay.keys.min() ?? StatsStore.dayString(now)
+        var days = 1
+        var seconds = running
         for offset in 0..<7 {
             guard let date = Calendar.current.date(byAdding: .day, value: -offset, to: now) else { continue }
-            seconds += secondsPerDay[StatsStore.dayString(date)] ?? 0
+            let day = StatsStore.dayString(date)
+            seconds += secondsPerDay[day] ?? 0
+            if day >= first { days = max(days, offset + 1) }
         }
-        if let start = startedAt { seconds += max(0, now.timeIntervalSince(start)) }
-        return Int(seconds / 60 / 7)
+        return Int(seconds / 60 / Double(days))
     }
 }
 

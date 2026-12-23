@@ -102,6 +102,16 @@ final class WebViewTests: XCTestCase {
         XCTAssertEqual(same, true)
     }
 
+    func testTweedeGeplakteReelIsGeenDoorswipen() async {
+        store.handleRoute("/reel/AAA/")
+        XCTAssertTrue(store.openPasted("https://www.instagram.com/reel/BBB/"))
+        store.handleRoute("/reel/BBB/")
+        XCTAssertNil(store.bannerText)
+        store.handleRoute("/reel/CCC/")
+        XCTAssertEqual(store.bannerText, WebViewStore.swipeBlockedText)
+        store.webView.stopLoading()
+    }
+
     func testPaginaOpentSafariNietUitZichzelf() async {
         load("/", feed)
         await wait("klaar") { self.store.isReady }

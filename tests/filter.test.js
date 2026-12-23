@@ -195,6 +195,10 @@ async function testFollowGate() {
   check('uitlegkaart staat er maar één keer', env.d.querySelectorAll('#sv-gate-card').length === 1);
   env.go('/direct/inbox/');
   check('uitlegkaart weg op een andere pagina', !card());
+  const shared = gateEnv('/reel/BBB/', '<button>Volgen</button>' + posts);
+  await sleep(350);
+  check('gedeelde reel van een vreemde: rest dicht, geen uitlegkaart', lockText(shared) !== '' && !shared.d.getElementById('sv-gate-card'));
+  shared.close();
   // Echt effect: de selectors raken de postlinks
   const sel = css.slice(0, css.lastIndexOf('{'));
   check('verbergselectors raken postlinks en stories', env.d.querySelectorAll(sel).length === 3, env.d.querySelectorAll(sel).length);
