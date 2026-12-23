@@ -33,10 +33,15 @@ final class WebViewStore: NSObject, ObservableObject {
     var openOutside: (URL) -> Void = { UIApplication.shared.open($0) }
     private var lastTapAt = Date.distantPast
 
-    /// Startpagina; met "Alleen berichten" is dat de inbox.
+    static let inboxURL = URL(string: "https://www.instagram.com/direct/inbox/")!
+    /// Na zo lang weg te zijn geweest begin je weer in de inbox (als je dat zo hebt gekozen).
+    static let awayLimit: TimeInterval = 30 * 60
+
+    /// Startpagina; met "Alleen berichten" of "Begin bij: Berichten" is dat de inbox.
     var startURL: URL {
-        if platform == .instagram, ZerophoneSettings.shared.current.messagesOnly {
-            return URL(string: "https://www.instagram.com/direct/inbox/")!
+        let settings = ZerophoneSettings.shared
+        if platform == .instagram, settings.current.messagesOnly || settings.startInMessages {
+            return Self.inboxURL
         }
         return platform.startURL
     }
@@ -74,6 +79,8 @@ final class WebViewStore: NSObject, ObservableObject {
     /// Zoeken zonder herladen lukte niet (geen zoekveld gevonden): tot de volgende start van de app
     /// weer via een volledige lading.
     private var searchInPlaceFailed = false
+    /// De regels zijn veranderd terwijl je in een chat zat; verversen zodra je die verlaat.
+    private var refreshAfterChat = false
 
     init(platform: Platform) {
         self.platform = platform
@@ -253,10 +260,17 @@ final class WebViewStore: NSObject, ObservableObject {
 
     /// De gebruiker heeft een schakelaar omgezet: regels opnieuw injecteren en de pagina verversen,
     /// zodat het meteen geldt (een nu geblokkeerde pagina wordt dan alsnog tegengehouden).
-    func settingsChanged() {
+    /// Komt de wijziging van de klok (een tijdelijke opening is voorbij) terwijl je in een chat zit,
+    /// dan wacht het verversen tot je de chat verlaat: anders ben je kwijt wat je aan het typen was.
+    func settingsChanged(byClock: Bool = false) {
         installScripts(RulesStore.shared.rules)
         lastHandledPath = nil
+        refreshAfterChat = false
         guard didLoad, let url = webView.url else { return }
+        if byClock, PlatformRules.normalized(url.path).hasPrefix("/direct/") {
+            refreshAfterChat = true
+            return
+        }
         // Staat er nu een pagina open die net dicht is gezet, dan houdt het filter het herladen
         // zelf tegen en zou de pagina blijven staan: ga dan naar de startpagina.
         if let rules = currentRules, rules.isBlocked(path: url.path) || rules.redirect(for: url.path) != nil {
@@ -280,6 +294,49 @@ final class WebViewStore: NSObject, ObservableObject {
         handleRoute(url.path)
         // filter.js ziet pushState van de site niet zelf (eigen JavaScript-wereld).
         webView.evaluateJavaScript("window.__SV_route && window.__SV_route(); null", in: nil, in: Self.filterWorld)
+    }
+
+    // MARK: - Naar de berichten
+
+    /// Na een tik op een herinnering.
+    func openMessages() {
+        didLoad = true
+        if let path = webView.url?.path, PlatformRules.normalized(path).hasPrefix("/direct/") { return }
+        lastWasSingleView = false
+        webView.load(URLRequest(url: Self.inboxURL))
+    }
+
+    /// Wie in de berichten begint, moet ook zonder knop van de site zelf naar de feed kunnen.
+    func openFeed() {
+        didLoad = true
+        lastWasSingleView = false
+        webView.load(URLRequest(url: platform.startURL))
+    }
+
+    /// iOS houdt de app vaak uren in het geheugen; zonder dit zou "Begin bij: Berichten" dan bijna
+    /// nooit gelden. Niet tijdens inloggen, in een chat, of als er tekst in een invoerveld staat.
+    func returned(afterSeconds seconds: TimeInterval) {
+        guard seconds >= Self.awayLimit, didLoad, startURL == Self.inboxURL,
+              let url = webView.url, Self.mayLeave(url) else { return }
+        let js = """
+        var fields = document.querySelectorAll('textarea,input:not([type=hidden]),[contenteditable="true"]');
+        for (var i = 0; i < fields.length; i++) {
+          if ((fields[i].value || fields[i].textContent || '').trim()) return true;
+        }
+        return false;
+        """
+        Task { [weak self] in
+            guard let self else { return }
+            let typing = try? await self.webView.callAsyncJavaScript(js, arguments: [:], in: nil, contentWorld: Self.filterWorld)
+            if (typing as? Bool) == false, self.webView.url == url { self.openMessages() }
+        }
+    }
+
+    static func mayLeave(_ url: URL) -> Bool {
+        let host = url.host?.lowercased() ?? ""
+        guard host == "instagram.com" || host.hasSuffix(".instagram.com") else { return false }
+        let path = PlatformRules.normalized(url.path)
+        return !["/direct/", "/accounts/", "/challenge/", "/create/", "/oauth/"].contains { path.hasPrefix($0) }
     }
 
     // MARK: - Link plakken, naar boven, controle
@@ -353,6 +410,10 @@ final class WebViewStore: NSObject, ObservableObject {
         // Dezelfde route komt van filter.js én van de URL-observer; één keer verwerken.
         let normalizedPath = PlatformRules.normalized(path)
         if normalizedPath == lastHandledPath { return }
+        if refreshAfterChat, !normalizedPath.hasPrefix("/direct/") {
+            settingsChanged()
+            return
+        }
         lastHandledPath = normalizedPath
         updatePullToRefresh(for: normalizedPath)
 

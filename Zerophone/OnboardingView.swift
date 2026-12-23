@@ -11,10 +11,10 @@ enum ZerophoneTexts {
     }
 
     static let honest: [HonestItem] = [
-        HonestItem(icon: "bell.slash", text: "Je krijgt geen meldingen van nieuwe berichten. Open Zerophone zelf een paar keer per dag."),
+        HonestItem(icon: "bell.slash", text: "Je krijgt geen meldingen van nieuwe berichten. Kies in de tab Zerophone een paar vaste momenten, dan krijg je een herinnering."),
         HonestItem(icon: "person.crop.circle.badge.questionmark", text: "Profielen van accounts die je niet volgt blijven leeg. Dat is met opzet."),
         HonestItem(icon: "globe", text: "Zerophone gebruikt de website van Instagram. Wat de website niet kan, kan Zerophone ook niet."),
-        HonestItem(icon: "hourglass", text: "Iets openzetten in de instellingen gaat pas in na een bedenktijd (standaard 48 uur). Strenger zetten gaat direct.")
+        HonestItem(icon: "hourglass", text: "Iets openzetten in de instellingen kan pas na een bedenktijd (standaard 48 uur). Dan vraagt Zerophone of je het nog wilt. Strenger zetten gaat direct.")
     ]
 
     static let screenTimeSteps = [
@@ -27,19 +27,20 @@ enum ZerophoneTexts {
     static let disclaimer = "Zerophone is niet gelieerd aan, goedgekeurd door of gesponsord door Instagram of Meta Platforms. Instagram is een merk van de eigenaar. Zerophone toont de openbare website van de dienst; je logt in op hun eigen inlogpagina en Zerophone slaat geen wachtwoorden op en stuurt geen gegevens naar eigen servers."
 }
 
-/// Eerste start: vier pagina's. Wordt één keer getoond; daarna staat dezelfde uitleg in de tab Zerophone.
+/// Eerste start: vijf pagina's. Wordt één keer getoond; daarna staat dezelfde uitleg in de tab Zerophone.
 struct OnboardingView: View {
     let onDone: () -> Void
     @State private var page = 0
-    private let lastPage = 3
+    private let lastPage = 4
 
     var body: some View {
         VStack(spacing: 0) {
             TabView(selection: $page) {
                 WelcomePage().tag(0)
                 HonestPage().tag(1)
-                ScreenTimePage().tag(2)
-                PinPage().tag(3)
+                StartPage().tag(2)
+                ScreenTimePage().tag(3)
+                PinPage().tag(4)
             }
             .tabViewStyle(.page(indexDisplayMode: .always))
             .indexViewStyle(.page(backgroundDisplayMode: .always))
@@ -94,6 +95,34 @@ private struct HonestPage: View {
     }
 }
 
+private struct StartPage: View {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text("Waar wil je beginnen?")
+                    .font(.largeTitle.weight(.bold))
+                Text("Met Berichten lees je wat je vrienden stuurden en ben je zo weer weg. Je feed blijft gewoon bereikbaar. Je kunt dit altijd wijzigen in de tab Zerophone.")
+                StartPicker()
+                    .pickerStyle(.segmented)
+            }
+            .padding(24)
+        }
+    }
+}
+
+/// Een voorkeur, geen slot: geen bedenktijd en geen pincode.
+struct StartPicker: View {
+    @ObservedObject private var settings = ZerophoneSettings.shared
+
+    var body: some View {
+        Picker("Begin bij", selection: Binding(get: { settings.startInMessages },
+                                               set: { settings.setStartInMessages($0) })) {
+            Text("Berichten").tag(true)
+            Text("Feed").tag(false)
+        }
+    }
+}
+
 private struct ScreenTimePage: View {
     var body: some View {
         ScrollView {
@@ -121,7 +150,7 @@ private struct PinPage: View {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Pincode op de instellingen")
                     .font(.largeTitle.weight(.bold))
-                Text("In de instellingen kun je Reels, Verkennen en meer weer openzetten. Dat gaat pas in na een bedenktijd, en met een pincode kom je er in een zwak moment niet eens bij. Laat bij voorkeur iemand anders de pincode kiezen. Je kunt dit ook later doen.")
+                Text("In de instellingen kun je Reels, Verkennen en meer weer openzetten. Dat kan pas na een bedenktijd, en met een pincode kom je er in een zwak moment niet eens bij. Laat bij voorkeur iemand anders de pincode kiezen. Je kunt dit ook later doen.")
                 if pin.hasPin {
                     Label("Pincode is ingesteld", systemImage: "lock.fill")
                         .foregroundStyle(.green)

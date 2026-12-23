@@ -61,6 +61,9 @@ final class SmokeTests: XCTestCase {
         sleep(6)
         shot("9-zoeken-na-7s")
         app.tabBars.buttons["Zerophone"].tap()
+        let more = app.buttons["Problemen oplossen"].firstMatch
+        for _ in 0..<5 where !(more.exists && more.isHittable) { app.swipeUp() }
+        more.tap()
         let row = app.staticTexts["Hele pagina geladen vandaag"]
         for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }
         shot("9b-snelheid")
@@ -76,10 +79,30 @@ final class SmokeTests: XCTestCase {
         shot("5-zerophone")
         let settings = app.buttons["Instellingen"].firstMatch
         for _ in 0..<5 where !settings.isHittable { app.swipeUp() }
-        shot("6-filtercontrole")
+        shot("6-zerophone-lager")
         settings.tap()
         XCTAssertTrue(app.switches["Reels blokkeren"].waitForExistence(timeout: 10))
         shot("7-instellingen")
+        app.buttons["Klaar"].tap()
+        let help = app.buttons["Hulp en uitleg"].firstMatch
+        for _ in 0..<5 where !(help.exists && help.isHittable) { app.swipeUp() }
+        shot("7b-zerophone-onderaan")
+        help.tap()
+        XCTAssertTrue(app.navigationBars["Hulp en uitleg"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
+    /// De vraag na de bedenktijd (alleen in Debug op te roepen met dit startargument).
+    func testVraagNaDeBedenktijd() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-zerophone.onboardingDone", "YES", "-zerophone.testQuestion", "YES"]
+        app.launch()
+        let no = app.buttons["Nee, laat dicht"]
+        XCTAssertTrue(no.waitForExistence(timeout: 30))
+        sleep(1)
+        shot("10-vraag-na-bedenktijd")
+        no.tap()
+        XCTAssertTrue(no.waitForNonExistence(timeout: 10))
         XCTAssertEqual(app.state, .runningForeground)
     }
 }

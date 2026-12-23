@@ -19,14 +19,18 @@ zoeken en profielen blijven werken.
 
 ## Instellingen, bedenktijd, pincode en cijfers
 
+In de tab Zerophone, buiten de pincode om: "Begin bij" (Berichten of Feed) en vaste kijkmomenten
+(lokale herinneringen, zie `Reminders.swift`). Die herinneringen weten niet of er nieuwe berichten zijn.
+
 De tab Zerophone toont hoe vaak de app iets tegenhield (vandaag, 7 dagen, totaal) en hoe lang
 Zerophone per dag open stond (gemeten, geen schatting). Alles blijft op het toestel.
 Onder Instellingen (optioneel achter een pincode van 4 cijfers) staan schakelaars voor Reels,
 Verkennen, voorgestelde posts, Stories en "Alleen berichten". De schakelaars passen de regels uit
 `rules.json` in Swift aan (`PlatformRules.applying`).
 
-Strenger zetten gaat direct; een onderdeel openzetten gaat pas in na de bedenktijd (0 tot 72 uur,
-standaard 48). Langer zetten gaat meteen, korter zetten pas na de huidige bedenktijd. Wie iets net
+Strenger zetten gaat direct; een onderdeel openzetten kan pas na de bedenktijd (0 tot 72 uur,
+standaard 48). Dan vraagt de app of je het nog wilt: dicht laten, 15 minuten, vandaag of blijvend.
+Zonder antwoord binnen een dag blijft het dicht. Langer zetten gaat meteen, korter zetten pas na de huidige bedenktijd. Wie iets net
 strenger heeft gezet, kan tien minuten lang direct terug. Schakelaars, bedenktijd, wat in de wacht
 staat en de pincode (gezouten hash) staan in de sleutelhanger van iOS (`StoredState` in
 `Settings.swift`), zodat opnieuw installeren ze niet wist. Een vergeten pincode vervalt na een
