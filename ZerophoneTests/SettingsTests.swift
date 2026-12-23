@@ -105,6 +105,16 @@ final class RulesTests: XCTestCase {
         XCTAssertNil(WebViewStore.instagramLink(in: "gewoon tekst"))
     }
 
+    func testGemiddeldeInDeEersteWeek() {
+        let now = Date()
+        func day(_ ago: Int) -> String {
+            StatsStore.dayString(Calendar.current.date(byAdding: .day, value: -ago, to: now)!)
+        }
+        XCTAssertEqual(UsageStore.averageMinutes([:], running: 600, now: now), 10)
+        XCTAssertEqual(UsageStore.averageMinutes([day(0): 600, day(1): 1800], running: 0, now: now), 20)
+        XCTAssertEqual(UsageStore.averageMinutes([day(0): 4200, day(30): 9000], running: 0, now: now), 10)
+    }
+
     func testZelfcontrole() {
         let name = "zerophone.tests.health"
         let defaults = UserDefaults(suiteName: name)!
