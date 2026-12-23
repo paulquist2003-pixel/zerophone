@@ -439,10 +439,15 @@
   // hoogte houdt en de site niet blijft bijladen). Een MutationObserver loopt vóór het tekenen, dus
   // het raster komt ook niet even in beeld. Dat er een zoekveld op die pagina staat, is niet op de
   // echte site gecontroleerd; vandaar het vangnet: geen veld, dan alsnog de volledige lading.
+  // De site wisselt het adres al voordat de nieuwe pagina er staat (gezien op de simulator). Het
+  // vangnet wacht dus tot het raster er is, en geeft het bij een trage verbinding pas laat op.
 
   var SEARCH_WAIT_MS = 2500;
+  var SEARCH_POLL_MS = 500;
+  var SEARCH_GIVE_UP_MS = 10000;
   var sip = cfg.searchInPlace || null;
-  var search = { on: false, timer: null, result: 'nvt' };
+  var search = { on: false, timer: null, since: 0, result: 'nvt' };
+  var gridSelector = sip ? sip.coverSelectors.filter(function (s) { return s.indexOf('a[') === 0; }).join(',') : '';
   var coverCss = sip ? sip.coverSelectors.join(',') + '{visibility:hidden!important;pointer-events:none!important}\n' +
     sip.showSelectors.join(',') + '{visibility:visible!important;pointer-events:auto!important}' : '';
 
@@ -450,6 +455,11 @@
     search.timer = null;
     if (!search.on || norm(location.pathname) !== sip.path) return;
     if (document.querySelector(sip.inputSelector)) { search.result = 'werkt'; return; }
+    var gridShown = !!gridSelector && !!document.querySelector(gridSelector);
+    if (!gridShown && Date.now() - search.since < SEARCH_GIVE_UP_MS) {
+      search.timer = setTimeout(checkSearchInput, SEARCH_POLL_MS);
+      return;
+    }
     search.result = 'geen zoekveld';
     post({ type: 'searchFallback' });
   }
@@ -461,7 +471,7 @@
     search.on = on;
     styleEl('sv-search').textContent = on ? coverCss : '';
     if (search.timer) { clearTimeout(search.timer); search.timer = null; }
-    if (on) search.timer = setTimeout(checkSearchInput, SEARCH_WAIT_MS);
+    if (on) { search.since = Date.now(); search.timer = setTimeout(checkSearchInput, SEARCH_WAIT_MS); }
   }
 
   // ---------- 4. Videobewaking ----------

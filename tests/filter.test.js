@@ -1014,10 +1014,10 @@ async function testSearchInPlace() {
 
   const env2 = makeEnv({ url, html });
   await sleep(250);
-  env2.d.getElementById('m').innerHTML = '<img id="g">';
+  env2.d.getElementById('m').innerHTML = '<a href="/p/X/"><img id="g"></a>';
   env2.go('/explore/');
   await sleep(2700);
-  check('geen zoekveld: één keer vangnet', env2.byType('searchFallback').length === 1, env2.messages);
+  check('raster zonder zoekveld: één keer vangnet', env2.byType('searchFallback').length === 1, env2.messages);
   env2.close();
 
   const env3 = makeEnv({ url, html });
@@ -1029,6 +1029,21 @@ async function testSearchInPlace() {
   await sleep(2500);
   check('snel weer weg: geen vangnet', env3.byType('searchFallback').length === 0);
   env3.close();
+
+  // Trage verbinding: het adres is al gewisseld, de pagina nog niet.
+  const slow = makeEnv({ url, html });
+  const never = makeEnv({ url, html });
+  await sleep(250);
+  slow.go('/explore/');
+  never.go('/explore/');
+  await sleep(3500);
+  check('pagina nog niet geladen: vangnet wacht', slow.byType('searchFallback').length === 0);
+  slow.d.getElementById('m').innerHTML = '<input id="q">';
+  await sleep(7500);
+  check('zoekveld kwam later: geen vangnet', slow.byType('searchFallback').length === 0 && slow.w.__SV_diagnose().zoekenZonderHerladen === 'werkt');
+  check('na 10 s nog niets: wel vangnet, één keer', never.byType('searchFallback').length === 1);
+  slow.close();
+  never.close();
 
   const env4 = makeEnv({ url, html });
   await sleep(250);

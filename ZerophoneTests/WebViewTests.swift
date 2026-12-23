@@ -138,6 +138,21 @@ final class WebViewTests: XCTestCase {
         store.webView.stopLoading()
     }
 
+    /// Meting op de echte site (niet ingelogd), geen oordeel: wat gebeurt er na een tik op zoeken?
+    /// "zelfde" is waar zolang de pagina niet opnieuw is geladen.
+    func testMetingZoekenOpDeEchteSite() async {
+        store.loadIfNeeded()
+        let end = Date().addingTimeInterval(45)
+        while !store.isReady && Date() < end { try? await Task.sleep(nanoseconds: 200_000_000) }
+        let tik = await js("window.zelfde = 1; const a = document.querySelector('a[href^=\"/explore\"]'); if (!a) return 'geen link'; a.click(); return a.getAttribute('href')") as? String
+        print("METING zoeken: tik op \(tik ?? "niets")")
+        for second in stride(from: 0, through: 24, by: 3) {
+            let state = await js("return [location.pathname, 'zelfde=' + (window.zelfde === 1), document.readyState, 'invoer=' + document.querySelectorAll('input').length, 'links=' + document.querySelectorAll('a').length, 'posts=' + document.querySelectorAll('a[href*=\"/p/\"],a[href*=\"/reel/\"]').length, 'tekst=' + (document.body ? document.body.innerText.length : -1)].join(' ')") as? String
+            print("METING zoeken na \(second) s: \(state ?? "geen antwoord") laadt=\(store.webView.isLoading)")
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+        }
+    }
+
     func testPaginaOpentSafariNietUitZichzelf() async {
         load("/", feed)
         await wait("klaar") { self.store.isReady }
