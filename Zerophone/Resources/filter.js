@@ -6,6 +6,7 @@
 //  1. CSS: verbergt navigatie-items en haalt "browsergevoel" weg
 //  2. Tekstregels: verbergt bijv. "Voorgesteld voor jou"-posts (alleen nieuwe DOM-knopen)
 //  3. Volgpoort: op profielen/posts van accounts die je niet volgt geen content
+//     3b. Zoeken zonder herladen: Verkennen opent in de site zelf, met een onzichtbaar raster
 //  4. Videobewaking: in een reelviewer mag één video, doorswipen niet
 //     4b. Afscherming: scrollslot en maskeren, zodat de volgende video niet eens in beeld komt
 //  5. Routes en klikken op geblokkeerde links doorgeven aan Swift
@@ -430,6 +431,37 @@
     }
   }
 
+  // ---------- 3b. Zoeken zonder herladen ----------
+  // Verkennen is dicht, maar het zoekveld zit op dezelfde pagina. Een tik op Verkennen ging eerst
+  // via een volledige lading naar het zoekscherm: heel Instagram opnieuw, een paar seconden wachten.
+  // Nu wisselt de site zelf van pagina en blijft het raster onzichtbaar (visibility, zodat het zijn
+  // hoogte houdt en de site niet blijft bijladen). Een MutationObserver loopt vóór het tekenen, dus
+  // het raster komt ook niet even in beeld. Dat er een zoekveld op die pagina staat, is niet op de
+  // echte site gecontroleerd; vandaar het vangnet: geen veld, dan alsnog de volledige lading.
+
+  var SEARCH_WAIT_MS = 2500;
+  var sip = cfg.searchInPlace || null;
+  var search = { on: false, timer: null, result: 'nvt' };
+  var coverCss = sip ? sip.coverSelectors.join(',') + '{visibility:hidden!important;pointer-events:none!important}' : '';
+
+  function checkSearchInput() {
+    search.timer = null;
+    if (!search.on || norm(location.pathname) !== sip.path) return;
+    if (document.querySelector(sip.inputSelector)) { search.result = 'werkt'; return; }
+    search.result = 'geen zoekveld';
+    post({ type: 'searchFallback' });
+  }
+
+  function updateSearchCover() {
+    if (!sip) return;
+    var on = norm(location.pathname) === sip.path;
+    if (on === search.on) return;
+    search.on = on;
+    styleEl('sv-search').textContent = on ? coverCss : '';
+    if (search.timer) { clearTimeout(search.timer); search.timer = null; }
+    if (on) search.timer = setTimeout(checkSearchInput, SEARCH_WAIT_MS);
+  }
+
   // ---------- 4. Videobewaking ----------
 
   var vg = cfg.videoGuard || null;
@@ -814,8 +846,12 @@
     post({ type: 'ready' });
   }
 
+  function hasContent() {
+    return !!document.body && !!document.body.querySelector(READY_SELECTOR);
+  }
+
   function checkReady() {
-    if (!readySent && document.body && document.body.querySelector(READY_SELECTOR)) sendReady();
+    if (!readySent && hasContent()) sendReady();
   }
 
   window.addEventListener('load', function () { setTimeout(sendReady, READY_AFTER_LOAD_MS); });
@@ -875,7 +911,8 @@
       videos: count('video'),
       hoofdvak: count('main,[role="main"]'),
       scrollslot: !!prot.lockEl,
-      gemaskeerd: prot.masked.length
+      gemaskeerd: prot.masked.length,
+      zoekenZonderHerladen: search.result
     };
   };
 
@@ -898,6 +935,7 @@
   }
 
   function flush() {
+    if (timer) clearTimeout(timer);
     timer = null;
     lastFlush = Date.now();
     ensureStyle();
@@ -937,6 +975,7 @@
   }
 
   function onRouteChange() {
+    updateSearchCover();
     report();
     scheduleHealth();
     updateFollowGate();
@@ -963,10 +1002,12 @@
     if (url.host !== location.host) return;
     var verdict = classify(url.pathname);
     if (verdict.action === 'allow') return;
+    if (sip && norm(url.pathname) === sip.path) return; // de site wisselt zelf, zie 3b
     e.preventDefault();
     e.stopImmediatePropagation();
     if (verdict.action === 'redirect') {
-      location.assign(verdict.to);
+      // Al op de bestemming (bijv. "Alleen berichten" en een tik op Home): niet voor niets herladen.
+      if (norm(location.pathname) !== norm(verdict.to)) location.assign(verdict.to);
     } else {
       post({ type: 'blockedClick', path: url.pathname });
     }
@@ -974,6 +1015,7 @@
 
   ensureStyle();
   new MutationObserver(function (records) {
+    updateSearchCover(); // vóór het tekenen, dus geen glimp van het raster
     for (var i = 0; i < records.length; i++) {
       var r = records[i];
       if (r.type === 'characterData') {
@@ -986,9 +1028,11 @@
         if (n.nodeType === 3) { if (hasTextRules) checkText(n); if (ff) applyFeedFilterIn(n); } else if (n.nodeType === 1) enqueue(n);
       }
     }
-    schedule();
+    // Eerste echte inhoud: meteen filteren en melden, niet op de volgende ronde wachten.
+    if (!readySent && hasContent()) flush(); else schedule();
   }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   document.addEventListener('DOMContentLoaded', function () { schedule(); report(); });
+  updateSearchCover();
   report();
   scheduleHealth();
 })();

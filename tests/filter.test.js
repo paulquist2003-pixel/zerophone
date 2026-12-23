@@ -26,7 +26,8 @@ function makeEnv({ platform = 'instagram', url, html = '', lockZoom = true, head
   const messages = [];
   const ios = [];
   const vc = new VirtualConsole();
-  vc.on('jsdomError', (e) => { if (!/Not implemented/.test(String(e.message))) console.log('    jsdomError: ' + e.message); });
+  let closed = false; // jsdom roept de MutationObserver nog aan na close(); een browser doet dat niet
+  vc.on('jsdomError', (e) => { if (!closed && !/Not implemented/.test(String(e.message))) console.log('    jsdomError: ' + e.message); });
   const dom = new JSDOM(`<!doctype html><html><head>${head}</head><body>${html}</body></html>`, {
     url, runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: vc,
   });
@@ -56,7 +57,7 @@ function makeEnv({ platform = 'instagram', url, html = '', lockZoom = true, head
     },
     // Zoals in de app: de site wisselt de URL, Swift ziet dat en roept __SV_route aan.
     go(p) { w.history.pushState({}, '', p); w.__SV_route(); },
-    close() { w.close(); },
+    close() { closed = true; w.close(); },
   };
 }
 
@@ -714,13 +715,13 @@ async function testRulesContract() {
   console.log('\n[rules.json tegenover de Swift-structs]');
   // Verplichte sleutels (niet-optionele Codable-velden); ontbreekt er één, dan faalt het decoderen -> fatalError bij start.
   const platformRequired = ['allowedHostSuffixes', 'allowedPathPrefixes', 'redirects', 'blockedExactPaths', 'blockedPathPrefixes', 'hideSelectors', 'textRules'];
-  const platformOptional = ['singleViewPathPattern', 'feedFilter', 'videoGuard', 'followGate', 'hostPathAllow'];
+  const platformOptional = ['singleViewPathPattern', 'feedFilter', 'videoGuard', 'followGate', 'hostPathAllow', 'searchInPlace'];
   const ffKeys = ['feedPaths', 'postSelector', 'followTexts'];
   const ffOptional = ['endAfterHidden', 'endText'];
   const vgKeys = ['pagePatterns', 'overlayPathPrefixes', 'exemptPathPrefixes'];
   const fgRequired = ['pathPatterns', 'exemptPathPrefixes', 'followTexts', 'followedTexts', 'hidePostLinks', 'hideAlways', 'message'];
   const fgOptional = ['selfSelector'];
-  check('versie is 5', RULES.version === 5, RULES.version);
+  check('versie is 6', RULES.version === 6, RULES.version);
   for (const [name, p] of Object.entries(RULES.platforms)) {
     const missing = platformRequired.filter((k) => !(k in p));
     check(`${name}: alle verplichte sleutels aanwezig`, missing.length === 0, missing);
@@ -736,6 +737,11 @@ async function testRulesContract() {
       const m = ffKeys.filter((k) => !(k in p.feedFilter));
       const u = Object.keys(p.feedFilter).filter((k) => !ffKeys.concat(ffOptional).includes(k));
       check(`${name}: feedFilter komt overeen met struct`, m.length === 0 && u.length === 0 && Array.isArray(p.feedFilter.feedPaths) && typeof p.feedFilter.postSelector === 'string' && Array.isArray(p.feedFilter.followTexts), { m, u });
+    }
+    if (p.searchInPlace) {
+      const s = p.searchInPlace;
+      check(`${name}: searchInPlace komt overeen met struct en heeft een redirect als vangnet`,
+        Object.keys(s).sort().join() === 'coverSelectors,inputSelector,path' && Array.isArray(s.coverSelectors) && !!p.redirects[s.path], s);
     }
     if (p.hostPathAllow) {
       const okMap = Object.entries(p.hostPathAllow).every(([h, list]) => p.allowedHostSuffixes.includes(h) && Array.isArray(list) && list.every((x) => typeof x === 'string' && x.startsWith('/') && x === x.toLowerCase()));
@@ -966,6 +972,79 @@ async function testReady() {
   env3.close();
 }
 
+async function testSearchInPlace() {
+  console.log('\n[zoeken zonder herladen]');
+  const url = 'https://www.instagram.com/';
+  const html = '<main id="m"><img id="foto"><a id="z" href="/explore/">Zoeken</a><a id="k" href="/explore/search/keyword/">x</a></main>';
+  const vis = (env, id) => env.w.getComputedStyle(env.d.getElementById(id)).visibility;
+  const click = (env, id) => {
+    const ev = new env.w.MouseEvent('click', { bubbles: true, cancelable: true });
+    env.d.getElementById(id).dispatchEvent(ev);
+    return ev.defaultPrevented;
+  };
+  const grid = '<input id="q"><img id="g"><a id="p" href="/p/X/"><span>post</span></a>';
+
+  const env = makeEnv({ url, html });
+  await sleep(250);
+  let reached = false;
+  env.d.body.addEventListener('click', () => { reached = true; });
+  check('tik op Verkennen gaat door naar de site', click(env, 'z') === false && reached);
+  check('foto op de feed blijft zichtbaar', vis(env, 'foto') === 'visible');
+  // De site wisselt zelf; Swift heeft __SV_route nog niet aangeroepen.
+  env.w.history.pushState({}, '', '/explore/');
+  env.d.getElementById('m').innerHTML = grid;
+  await Promise.resolve();
+  check('raster onzichtbaar vóór het tekenen (microtaak)', vis(env, 'g') === 'hidden' && vis(env, 'p') === 'hidden');
+  check('zoekveld zichtbaar', vis(env, 'q') === 'visible');
+  await sleep(2700);
+  check('zoekveld gevonden: geen vangnet', env.byType('searchFallback').length === 0 && env.w.__SV_diagnose().zoekenZonderHerladen === 'werkt');
+  env.go('/explore/search/');
+  check('op het zoekscherm zijn foto\'s weer zichtbaar', vis(env, 'g') === 'visible');
+  env.go('/explore/');
+  check('terug op Verkennen: weer onzichtbaar', vis(env, 'g') === 'hidden');
+  env.go('/alice/');
+  check('ander pad: afdekking weg', vis(env, 'g') === 'visible');
+  env.close();
+
+  const env2 = makeEnv({ url, html });
+  await sleep(250);
+  env2.d.getElementById('m').innerHTML = '<img id="g">';
+  env2.go('/explore/');
+  await sleep(2700);
+  check('geen zoekveld: één keer vangnet', env2.byType('searchFallback').length === 1, env2.messages);
+  env2.close();
+
+  const env3 = makeEnv({ url, html });
+  await sleep(250);
+  env3.d.getElementById('m').innerHTML = '<img id="g">';
+  env3.go('/explore/');
+  await sleep(300);
+  env3.go('/direct/inbox/');
+  await sleep(2500);
+  check('snel weer weg: geen vangnet', env3.byType('searchFallback').length === 0);
+  env3.close();
+
+  const env4 = makeEnv({ url, html });
+  await sleep(250);
+  check('trefwoordzoeken wordt nog steeds omgeleid', click(env4, 'k') === true);
+  env4.close();
+}
+
+async function testReadyTiming() {
+  console.log('\n[klaar-signaal zonder wachten]');
+  const env = makeEnv({ url: 'https://www.instagram.com/', html: '<div id="splash"></div>' });
+  await sleep(20);
+  env.d.body.appendChild(env.d.createElement('div')); // ronde gehad: de volgende wacht normaal 150 ms
+  await sleep(5);
+  const main = env.d.createElement('main');
+  main.innerHTML = '<article id="s"><button>Volgen</button></article>';
+  env.d.body.appendChild(main);
+  await Promise.resolve();
+  check('ready direct bij de eerste inhoud', env.byType('ready').length === 1);
+  check('en dan is er al gefilterd', env.d.getElementById('s').hasAttribute('data-sv-hidden'));
+  env.close();
+}
+
 async function testHealth() {
   console.log('\n[zelfcontrole en tik]');
   const mk = (url, html) => makeEnv({ url: 'https://www.instagram.com' + url, html });
@@ -993,7 +1072,7 @@ async function testHealth() {
   [feedOk, feedBad, out, profOk, profBad, moved].forEach((e) => e.close());
 }
 
-const TESTS = { testHealth, testReady, testRulesContract, testFeedEnd, testRestrictedHost, testClassify, testTextRules, testFeedFilter, testZoomLock, testFollowGate, testVideoGuard, testProtection };
+const TESTS = { testSearchInPlace, testReadyTiming, testHealth, testReady, testRulesContract, testFeedEnd, testRestrictedHost, testClassify, testTextRules, testFeedFilter, testZoomLock, testFollowGate, testVideoGuard, testProtection };
 
 // Alles, of alleen de genoemde onderdelen: ONLY=testHealth,testReady npm test
 const only = (process.env.ONLY || '').split(',').filter(Boolean);

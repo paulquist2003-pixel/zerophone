@@ -5,7 +5,9 @@ import WebKit
 /// Op dit moment alleen Instagram; Snapchat staat klaar in Platform.swift en de regels
 /// (zie docs/snapchat-later.md), maar wordt niet getoond of geladen.
 struct ContentView: View {
-    @ObservedObject private var instagram = WebViewStore.instagram
+    /// Bewust niet geobserveerd: PlatformScreen doet dat al. Anders wordt bij elk stapje van de
+    /// laadbalk ook het hele tabblad Zerophone opnieuw opgebouwd.
+    private let instagram = WebViewStore.instagram
     @ObservedObject private var rulesStore = RulesStore.shared
     @ObservedObject private var settings = ZerophoneSettings.shared
     @ObservedObject private var health = HealthStore.shared

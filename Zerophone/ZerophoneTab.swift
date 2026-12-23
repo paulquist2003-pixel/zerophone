@@ -76,6 +76,7 @@ struct ZerophoneTab: View {
 
                 Section {
                     StatRow(title: "Instagram klaar na (laatste start)", value: Self.seconds(speed.lastStartSeconds))
+                    StatRow(title: "Waarvan wachten op het eerste antwoord", value: Self.seconds(speed.firstCommitSeconds))
                     StatRow(title: "Mediaan laatste 10 starts", value: Self.seconds(speed.medianStartSeconds))
                     StatRow(title: "Hele pagina geladen vandaag", value: "\(speed.fullLoadsToday())")
                     StatRow(title: "Herstart na achtergrond vandaag", value: "\(speed.restartsToday())")

@@ -170,6 +170,9 @@ final class SpeedStore: ObservableObject {
     static var launchedAt = Date()
 
     @Published private(set) var lastStartSeconds: Double?
+    /// Tijd tot het eerste antwoord van Instagram binnen was. De rest van de start is de site zelf
+    /// die opstart. Zo is te zien of het net of de site de tijd kost.
+    @Published private(set) var firstCommitSeconds: Double?
     @Published private(set) var recentStarts: [Double]
     @Published private(set) var fullLoadsPerDay: [String: Int]
     @Published private(set) var restartsPerDay: [String: Int]
@@ -192,6 +195,12 @@ final class SpeedStore: ObservableObject {
         lastStartSeconds = seconds
         recentStarts = Array((recentStarts + [seconds]).suffix(10))
         UserDefaults.standard.set(recentStarts, forKey: Self.startsKey)
+    }
+
+    /// Alleen de eerste pagina na de start telt.
+    func recordFirstCommit(now: Date = Date()) {
+        guard firstCommitSeconds == nil, lastStartSeconds == nil else { return }
+        firstCommitSeconds = now.timeIntervalSince(Self.launchedAt)
     }
 
     func recordFullLoad(now: Date = Date()) {
@@ -292,9 +301,12 @@ final class HealthStore: ObservableObject {
         }
         let speed = SpeedStore.shared
         let start = speed.medianStartSeconds.map { String(format: "%.1f s", $0) } ?? "geen"
+        let commit = speed.firstCommitSeconds.map { String(format: "%.1f s", $0) } ?? "?"
+        let ready = speed.lastStartSeconds.map { String(format: "%.1f s", $0) } ?? "?"
         return (["Zerophone \(version) (\(build)), iOS \(ProcessInfo.processInfo.operatingSystemVersion.majorVersion).\(ProcessInfo.processInfo.operatingSystemVersion.minorVersion)"]
             + areas
             + ["Start (mediaan): \(start)",
+               "Laatste start: antwoord na \(commit), klaar na \(ready)",
                "Hele pagina geladen vandaag: \(speed.fullLoadsToday())",
                "Herstart vandaag: \(speed.restartsToday())",
                "", "Laatste pagina", page]).joined(separator: "\n")

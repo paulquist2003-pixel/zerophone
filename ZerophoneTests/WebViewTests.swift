@@ -89,6 +89,19 @@ final class WebViewTests: XCTestCase {
         }
     }
 
+    /// Zoeken: de site wisselt zelf van pagina, zonder nieuwe lading, en het raster is onzichtbaar.
+    func testVerkennenOpentZonderHerladen() async {
+        load("/", feed)
+        await wait("klaar") { self.store.isReady }
+        _ = await js("window.zelfdePagina = 1; history.pushState({}, '', '/explore/'); document.body.innerHTML = '<main><input id=\"q\"><a id=\"p\" href=\"/p/X/\">post</a></main>'; return 1")
+        await wait("raster onzichtbaar") {
+            await self.js("return getComputedStyle(document.getElementById('p')).visibility") as? String == "hidden"
+        }
+        try? await Task.sleep(nanoseconds: 3_000_000_000)
+        let same = await js("return window.zelfdePagina === 1 && location.pathname === '/explore/' && getComputedStyle(document.getElementById('q')).visibility === 'visible'") as? Bool
+        XCTAssertEqual(same, true)
+    }
+
     func testPaginaOpentSafariNietUitZichzelf() async {
         load("/", feed)
         await wait("klaar") { self.store.isReady }

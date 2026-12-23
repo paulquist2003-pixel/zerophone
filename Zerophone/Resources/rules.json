@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "platforms": {
     "instagram": {
       "allowedHostSuffixes": ["instagram.com", "facebook.com", "fbcdn.net", "cdninstagram.com"],
@@ -8,6 +8,11 @@
       },
       "allowedPathPrefixes": ["/explore/search/"],
       "redirects": { "/explore/": "/explore/search/", "/explore/search/keyword/": "/explore/search/" },
+      "searchInPlace": {
+        "path": "/explore/",
+        "inputSelector": "input",
+        "coverSelectors": ["img", "video", "canvas", "a[href*='/p/']", "a[href*='/reel/']", "a[href*='/tv/']"]
+      },
       "blockedExactPaths": [],
       "blockedPathPrefixes": ["/reels/", "/explore/"],
       "singleViewPathPattern": "^/([A-Za-z0-9._]+/)?reel/[A-Za-z0-9_-]+/?$",

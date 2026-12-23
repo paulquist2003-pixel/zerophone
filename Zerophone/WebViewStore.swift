@@ -70,6 +70,9 @@ final class WebViewStore: NSObject, ObservableObject {
     private var readyFallbackTask: Task<Void, Never>?
     private var lastSnapshot: UIImage?
     private var reportedStart = false
+    /// Zoeken zonder herladen lukte niet (geen zoekveld gevonden): tot de volgende start van de app
+    /// weer via een volledige lading.
+    private var searchInPlaceFailed = false
 
     init(platform: Platform) {
         self.platform = platform
@@ -126,14 +129,18 @@ final class WebViewStore: NSObject, ObservableObject {
 
         progressObservation = webView.observe(\.estimatedProgress, options: [.new]) { [weak self] _, _ in
             Task { @MainActor [weak self] in
-                guard let self else { return }
-                self.progress = self.webView.estimatedProgress
+                // De balk staat er pas na het laadscherm. Elke wijziging tekent het scherm opnieuw,
+                // dus tijdens het laden alleen doorgeven wat zichtbaar verschil maakt.
+                guard let self, self.isReady else { return }
+                let value = self.webView.estimatedProgress
+                if value >= 1 || abs(value - self.progress) >= 0.05 { self.progress = value }
             }
         }
         loadingObservation = webView.observe(\.isLoading, options: [.new]) { [weak self] _, _ in
             Task { @MainActor [weak self] in
-                guard let self else { return }
+                guard let self, self.isLoading != self.webView.isLoading else { return }
                 self.isLoading = self.webView.isLoading
+                if self.isLoading { self.progress = 0 }
             }
         }
 
@@ -228,9 +235,10 @@ final class WebViewStore: NSObject, ObservableObject {
         }
 
         // Instellingen van de gebruiker (schakelaars per onderdeel) gelden voor Instagram.
-        let platformRules = platform == .instagram
+        var platformRules = platform == .instagram
             ? baseRules.applying(ZerophoneSettings.shared.current)
             : baseRules
+        if searchInPlaceFailed { platformRules.searchInPlace = nil }
         guard let configData = try? JSONEncoder().encode(platformRules),
               let configJSON = String(data: configData, encoding: .utf8) else {
             assertionFailure("Regels niet te coderen voor \(platform)")
@@ -343,6 +351,11 @@ final class WebViewStore: NSObject, ObservableObject {
         lastHandledPath = normalizedPath
         updatePullToRefresh(for: normalizedPath)
 
+        if rules.opensInPlace(path: path) {   // filter.js houdt het raster onzichtbaar
+            lastPath = path
+            lastWasSingleView = false
+            return
+        }
         if let target = rules.redirect(for: path) {
             load(path: target)
             return
@@ -466,6 +479,13 @@ extension WebViewStore: WKScriptMessageHandler {
             StatsStore.shared.record(.feedEnd)
         case "ready":
             markReady()
+        case "searchFallback":
+            guard !searchInPlaceFailed, let rules = currentRules,
+                  let path = webView.url?.path, rules.opensInPlace(path: path),
+                  let target = rules.redirect(for: path) else { return }
+            searchInPlaceFailed = true
+            installScripts(RulesStore.shared.rules)
+            load(path: target)
         default:
             break
         }
@@ -533,6 +553,7 @@ extension WebViewStore: WKNavigationDelegate {
         hasCommittedPage = true
         loadErrorText = nil
         SpeedStore.shared.recordFullLoad()
+        if !isReady { SpeedStore.shared.recordFirstCommit() }
         if !isReady && readyFallbackTask == nil {
             readyFallbackTask = Task { [weak self] in
                 try? await Task.sleep(nanoseconds: UInt64(Self.readyFallbackSeconds * 1_000_000_000))
