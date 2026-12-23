@@ -81,9 +81,15 @@ Terminal op je Mac.
    Team-sleutels > +. Naam `GitHub`, toegang **App Manager**. Noteer **Issuer ID** en
    **Key ID** en download het `.p8`-bestand (kan maar één keer).
 
-### C. GitHub (repository > Settings > Secrets and variables > Actions)
+### C. GitHub
 
-7. Voeg deze secrets toe:
+7. Draai `bash signing/4-zet-secrets.sh` (vereist `brew install gh`). Het script maakt de beveiligde
+   omgeving `apple` in GitHub, zet daar de zeven secrets in, verwijdert losse kopieën en beschermt
+   `main`. Workflows met deze secrets draaien daarna alleen vanaf `main`, en pas nadat jij de run
+   hebt goedgekeurd (Actions > de run > Review deployments). Zet daarna onder Settings >
+   Environments > apple het vinkje **Allow administrators to bypass** uit.
+
+   Dit zijn de secrets:
 
 | Secret | Waarde |
 |---|---|
@@ -97,7 +103,7 @@ Terminal op je Mac.
 
 ### D. Bouwen en installeren
 
-8. Actions > **TestFlight** > Run workflow. Na ongeveer 10 minuten staat de build in
+8. Actions > **TestFlight** > Run workflow, en keur de run goed. Na ongeveer 10 minuten staat de build in
    App Store Connect; Apple verwerkt hem daarna nog 5 tot 30 minuten.
 9. App Store Connect > je app > TestFlight > Interne tests > + groep > voeg jezelf
    toe. Installeer de app **TestFlight** op je iPhone en open de uitnodiging.
