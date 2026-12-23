@@ -144,12 +144,39 @@ final class WebViewTests: XCTestCase {
         store.loadIfNeeded()
         let end = Date().addingTimeInterval(45)
         while !store.isReady && Date() < end { try? await Task.sleep(nanoseconds: 200_000_000) }
+        let home = await js("return [...document.querySelectorAll('a')].map(a => a.getAttribute('href')).join(' ')") as? String
+        print("METING links op de startpagina: \(home ?? "geen")")
         let tik = await js("window.zelfde = 1; const a = document.querySelector('a[href^=\"/explore\"]'); if (!a) return 'geen link'; a.click(); return a.getAttribute('href')") as? String
         print("METING zoeken: tik op \(tik ?? "niets")")
         for second in stride(from: 0, through: 24, by: 3) {
             let state = await js("return [location.pathname, 'zelfde=' + (window.zelfde === 1), document.readyState, 'invoer=' + document.querySelectorAll('input').length, 'links=' + document.querySelectorAll('a').length, 'posts=' + document.querySelectorAll('a[href*=\"/p/\"],a[href*=\"/reel/\"]').length, 'tekst=' + (document.body ? document.body.innerText.length : -1)].join(' ')") as? String
             print("METING zoeken na \(second) s: \(state ?? "geen antwoord") laadt=\(store.webView.isLoading)")
             try? await Task.sleep(nanoseconds: 3_000_000_000)
+        }
+    }
+
+    /// Meting: is de lege inlogpagina van ons? Dezelfde pagina zonder Zerophone, met alleen onze
+    /// user agent, en in Zerophone zelf. Alle drie leeg: dan ligt het aan de site of aan dit netwerk.
+    func testMetingInlogpagina() async {
+        executionTimeAllowance = 300
+        let url = URL(string: "https://www.instagram.com/accounts/login/")!
+        let kaal = WKWebViewConfiguration()
+        kaal.websiteDataStore = .nonPersistent()
+        let metAgent = WKWebViewConfiguration()
+        metAgent.websiteDataStore = .nonPersistent()
+        metAgent.applicationNameForUserAgent = Platform.instagram.applicationNameForUserAgent
+        let views = [("kaal", WKWebView(frame: window.bounds, configuration: kaal)),
+                     ("alleen user agent", WKWebView(frame: window.bounds, configuration: metAgent)),
+                     ("Zerophone", store.webView)]
+        for (name, view) in views {
+            window.rootViewController?.view.addSubview(view)
+            view.load(URLRequest(url: url))
+            for second in [5, 10, 20] {
+                try? await Task.sleep(nanoseconds: second == 20 ? 10_000_000_000 : 5_000_000_000)
+                let state = try? await view.callAsyncJavaScript("return [location.pathname, document.readyState, 'invoer=' + document.querySelectorAll('input').length, 'html=' + document.documentElement.outerHTML.length, 'scripts=' + document.scripts.length, 'tekst=' + (document.body ? document.body.innerText.length : -1)].join(' ')", arguments: [:], in: nil, contentWorld: .page) as? String
+                print("METING inloggen (\(name)) na \(second) s: \(state ?? "geen antwoord")")
+            }
+            view.stopLoading()
         }
     }
 

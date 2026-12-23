@@ -725,7 +725,7 @@ async function testRulesContract() {
   const vgKeys = ['pagePatterns', 'overlayPathPrefixes', 'exemptPathPrefixes'];
   const fgRequired = ['pathPatterns', 'exemptPathPrefixes', 'followTexts', 'followedTexts', 'hidePostLinks', 'hideAlways', 'message'];
   const fgOptional = ['selfSelector'];
-  check('versie is 6', RULES.version === 6, RULES.version);
+  check('versie is 7', RULES.version === 7, RULES.version);
   for (const [name, p] of Object.entries(RULES.platforms)) {
     const missing = platformRequired.filter((k) => !(k in p));
     check(`${name}: alle verplichte sleutels aanwezig`, missing.length === 0, missing);
@@ -999,7 +999,10 @@ async function testSearchInPlace() {
   env.d.getElementById('m').innerHTML = grid;
   await Promise.resolve();
   check('raster onzichtbaar vóór het tekenen (microtaak)', vis(env, 'g') === 'hidden' && vis(env, 'p') === 'hidden');
-  check('profielfoto bij een zoekresultaat zichtbaar', vis(env, 'av') === 'visible');
+  check('raster met andere links (bijv. /popular/) ook onzichtbaar zolang er niets is ingetypt', vis(env, 'av') === 'hidden');
+  env.d.getElementById('q').value = 'an';
+  env.d.getElementById('q').dispatchEvent(new env.w.Event('input', { bubbles: true }));
+  check('na typen: profielfoto bij een zoekresultaat zichtbaar', vis(env, 'av') === 'visible');
   check('foto in een post- of reellink onzichtbaar', vis(env, 'pi') === 'hidden' && vis(env, 'ri') === 'hidden');
   check('zoekveld zichtbaar', vis(env, 'q') === 'visible');
   await sleep(2700);
@@ -1014,8 +1017,9 @@ async function testSearchInPlace() {
 
   const env2 = makeEnv({ url, html });
   await sleep(250);
-  env2.d.getElementById('m').innerHTML = '<a href="/p/X/"><img id="g"></a>';
+  env2.d.getElementById('m').innerHTML = '<img id="g">';
   env2.go('/explore/');
+  env2.d.getElementById('m').innerHTML = '<a href="/popular/x/">x</a>'.repeat(6);
   await sleep(2700);
   check('raster zonder zoekveld: één keer vangnet', env2.byType('searchFallback').length === 1, env2.messages);
   env2.close();
@@ -1041,9 +1045,14 @@ async function testSearchInPlace() {
   slow.d.getElementById('m').innerHTML = '<input id="q">';
   await sleep(7500);
   check('zoekveld kwam later: geen vangnet', slow.byType('searchFallback').length === 0 && slow.w.__SV_diagnose().zoekenZonderHerladen === 'werkt');
-  check('na 10 s nog niets: wel vangnet, één keer', never.byType('searchFallback').length === 1);
+  check('na 8 s nog niets: wel vangnet, één keer', never.byType('searchFallback').length === 1);
   slow.close();
   never.close();
+
+  const out = makeEnv({ url, html: html + '<a href="/accounts/login/">Log in</a>' });
+  await sleep(250);
+  check('uitgelogd: zoeken via de oude omleiding', click(out, 'z') === true);
+  out.close();
 
   const env4 = makeEnv({ url, html });
   await sleep(250);

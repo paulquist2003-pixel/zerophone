@@ -62,7 +62,7 @@ jobs:
 
       # Een koude simulator is soms te traag: "Timed out waiting for AX loaded notification".
       - name: Simulator helemaal opstarten
-        timeout-minutes: 10
+        timeout-minutes: 15
         run: |
           xcrun simctl bootstatus "$UDID" -b
           # Direct na het opstarten indexeert en migreert de simulator nog; dan staan WebViews en

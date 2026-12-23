@@ -444,19 +444,23 @@
 
   var SEARCH_WAIT_MS = 2500;
   var SEARCH_POLL_MS = 500;
-  var SEARCH_GIVE_UP_MS = 10000;
+  var SEARCH_GIVE_UP_MS = 8000;
+  var SEARCH_NEW_LINKS = 6;    // zoveel nieuwe links: de nieuwe pagina staat er
   var sip = cfg.searchInPlace || null;
-  var search = { on: false, timer: null, since: 0, result: 'nvt' };
-  var gridSelector = sip ? sip.coverSelectors.filter(function (s) { return s.indexOf('a[') === 0; }).join(',') : '';
-  var coverCss = sip ? sip.coverSelectors.join(',') + '{visibility:hidden!important;pointer-events:none!important}\n' +
-    sip.showSelectors.join(',') + '{visibility:visible!important;pointer-events:auto!important}' : '';
+  var search = { on: false, timer: null, since: 0, old: null, result: 'nvt' };
+  var coverCss = sip ? sip.coverSelectors.join(',') + '{visibility:hidden!important;pointer-events:none!important}' : '';
+  // Profielfoto's bij zoekresultaten: alleen zolang er iets in het zoekveld staat. Niet eerder, want
+  // tegels in het raster linken niet altijd naar /p/ of /reel/ (uitgelogd gezien op 23-12).
+  var showCss = sip ? '\n' + sip.showSelectors.join(',') + '{visibility:visible!important;pointer-events:auto!important}' : '';
 
   function checkSearchInput() {
     search.timer = null;
     if (!search.on || norm(location.pathname) !== sip.path) return;
     if (document.querySelector(sip.inputSelector)) { search.result = 'werkt'; return; }
-    var gridShown = !!gridSelector && !!document.querySelector(gridSelector);
-    if (!gridShown && Date.now() - search.since < SEARCH_GIVE_UP_MS) {
+    var links = document.getElementsByTagName('a');
+    var fresh = 0;
+    for (var i = 0; i < links.length; i++) if (!search.old.has(links[i])) fresh++;
+    if (fresh < SEARCH_NEW_LINKS && Date.now() - search.since < SEARCH_GIVE_UP_MS) {
       search.timer = setTimeout(checkSearchInput, SEARCH_POLL_MS);
       return;
     }
@@ -464,14 +468,23 @@
     post({ type: 'searchFallback' });
   }
 
+  function searchCss() {
+    var input = document.querySelector(sip.inputSelector);
+    return coverCss + (input && input.value ? showCss : '');
+  }
+
+  if (sip) document.addEventListener('input', function () {
+    if (search.on) styleEl('sv-search').textContent = searchCss();
+  }, true);
+
   function updateSearchCover() {
     if (!sip) return;
     var on = norm(location.pathname) === sip.path;
     if (on === search.on) return;
     search.on = on;
-    styleEl('sv-search').textContent = on ? coverCss : '';
+    styleEl('sv-search').textContent = on ? searchCss() : '';
     if (search.timer) { clearTimeout(search.timer); search.timer = null; }
-    if (on) { search.since = Date.now(); search.timer = setTimeout(checkSearchInput, SEARCH_WAIT_MS); }
+    if (on) { search.since = Date.now(); search.old = new WeakSet(document.getElementsByTagName('a')); search.timer = setTimeout(checkSearchInput, SEARCH_WAIT_MS); }
   }
 
   // ---------- 4. Videobewaking ----------
@@ -1014,7 +1027,8 @@
     if (url.host !== location.host) return;
     var verdict = classify(url.pathname);
     if (verdict.action === 'allow') return;
-    if (sip && norm(url.pathname) === sip.path) return; // de site wisselt zelf, zie 3b
+    // De site wisselt zelf, zie 3b. Uitgelogd heeft die pagina geen zoekveld: dan de oude weg.
+    if (sip && norm(url.pathname) === sip.path && !loggedOut()) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     if (verdict.action === 'redirect') {

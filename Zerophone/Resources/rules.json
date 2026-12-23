@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "platforms": {
     "instagram": {
       "allowedHostSuffixes": ["instagram.com", "facebook.com", "fbcdn.net", "cdninstagram.com"],
