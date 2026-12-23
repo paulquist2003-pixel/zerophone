@@ -53,14 +53,22 @@ jobs:
           print(best[1]); print("Gekozen:", best[2], "iOS", best[0], file=sys.stderr)')
           echo "UDID=$UDID" >> "$GITHUB_ENV"
 
-      - name: Tests
+      - name: Compileren
         run: |
           set -o pipefail
-          xcodebuild test -project Zerophone.xcodeproj -scheme Zerophone \
-            -destination "id=$UDID" -resultBundlePath "$RUNNER_TEMP/uit.xcresult" \
-            -parallel-testing-enabled NO 2>&1 \
-            | grep -vE "^(    (cd|export|/|builtin)|$)" \
-            | grep -E "error:|warning: .*Zerophone|Test Case|Test Suite|Executed|failed|\*\* " || exit "${PIPESTATUS[0]}"
+          xcodebuild build-for-testing -project Zerophone.xcodeproj -scheme Zerophone \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" 2>&1 \
+            | grep --line-buffered -E "error:|warning: |\*\* "
+
+      - name: Tests
+        timeout-minutes: 20
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project Zerophone.xcodeproj -scheme Zerophone \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
+            -resultBundlePath "$RUNNER_TEMP/uit.xcresult" -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 180 2>&1 \
+            | grep --line-buffered -E "error:|Test Case|Test Suite|Executed|failed|\*\* "
 
       - name: Schermafdrukken uitpakken
         if: always()
