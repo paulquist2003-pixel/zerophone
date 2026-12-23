@@ -24,8 +24,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # xcode-27: iOS 27, zoals Pauls iPhone (build 10 crashte juist daar).
-        # macos-26: iOS 26 en dezelfde Xcode als de TestFlight-build.
+        # xcode-27: iOS 27, zoals Pauls iPhone, en dezelfde Xcode als de TestFlight-build.
+        # macos-26: iOS 26, gebouwd met Xcode 26. De TestFlight-build gebruikt xcode-27.
         # macos-26-intel: hetzelfde op een Intel-Mac; andere wachtrij als de arm64-Macs vol zijn.
         runner: [xcode-27, macos-26, macos-26-intel]
     runs-on: ${{ matrix.runner }}

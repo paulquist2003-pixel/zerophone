@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: xcode-27   # iOS 27-SDK; Apple eist die vanaf april 2027 (ITMS-90725)
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
