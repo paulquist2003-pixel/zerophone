@@ -7,6 +7,11 @@ name: TestFlight
 
 on:
   workflow_dispatch:
+    inputs:
+      web_inspector:
+        description: "Web Inspector aan (alleen om te debuggen; zo'n build nooit naar de App Store of externe testers)"
+        type: boolean
+        default: false
 
 jobs:
   testflight:
@@ -77,7 +82,15 @@ jobs:
       - name: Archiveren
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          WEB_INSPECTOR: ${{ inputs.web_inspector }}
         run: |
+          EXTRA=()
+          if [ "$WEB_INSPECTOR" = "true" ]; then
+            echo "::warning::Web Inspector staat AAN in deze build. Niet naar de App Store of externe testers sturen."
+            EXTRA+=(SWIFT_ACTIVE_COMPILATION_CONDITIONS=ZEROPHONE_INSPECTABLE)
+          else
+            echo "Web Inspector staat uit in deze build."
+          fi
           xcodebuild -project Zerophone.xcodeproj -scheme Zerophone \
             -configuration Release -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Zerophone.xcarchive" \
@@ -86,6 +99,7 @@ jobs:
             CODE_SIGN_IDENTITY="Apple Distribution" \
             PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            ${EXTRA[@]+"${EXTRA[@]}"} \
             archive
 
       - name: Exporteren en uploaden naar TestFlight

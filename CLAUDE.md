@@ -45,5 +45,6 @@ Communiceer in het Nederlands, direct en zonder em-dashes.
 ## Niet doen
 - Geen wachtwoorden, sleutels of tokens in code, documenten of formulieren.
 - Niet inloggen bij App Store Connect; gebruik de API-workflows (`status.yml`, `tester.yml`).
-- `isInspectable = true` staat in Release aan voor de testfase. Moet uit voordat de app naar de
-  App Store gaat.
+- `isInspectable` staat alleen aan in Debug en in TestFlight-builds met de invoer
+  `web_inspector=true` (vlag `ZEROPHONE_INSPECTABLE`). Zo'n build nooit naar de App Store of
+  externe testers; zet de vlag nooit vast in `project.yml`.
