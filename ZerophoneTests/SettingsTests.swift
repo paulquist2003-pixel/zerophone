@@ -1,0 +1,248 @@
+import UserNotifications
+import XCTest
+@testable import Zerophone
+
+@MainActor
+final class SettingsTests: XCTestCase {
+    private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+    private func after(hours: Double) -> Date { t0.addingTimeInterval(hours * 3600) }
+
+    func testOpenzettenWachtOpDeBedenktijd() {
+        let s = ZerophoneSettings(testState: StoredState())
+        s.set(.blockReels, false, now: t0)
+        XCTAssertTrue(s.isOn(.blockReels))
+        XCTAssertEqual(s.pendingDate(.blockReels), after(hours: 48))
+        s.applyDue(now: after(hours: 47.9))
+        XCTAssertTrue(s.isOn(.blockReels))
+        XCTAssertNil(s.question(now: after(hours: 47.9)))
+        let before = s.revision
+        s.applyDue(now: after(hours: 48))
+        XCTAssertTrue(s.isOn(.blockReels), "niets gaat vanzelf open")
+        XCTAssertEqual(s.question(now: after(hours: 48)), .blockReels)
+        s.answer(.blockReels, .keepOpen, now: after(hours: 48))
+        XCTAssertFalse(s.isOn(.blockReels))
+        XCTAssertNil(s.pendingDate(.blockReels))
+        XCTAssertNil(s.openUntil(.blockReels))
+        XCTAssertEqual(s.revision, before + 1)
+    }
+
+    func testAntwoordKanNietVoorDeBedenktijdOmIs() {
+        let s = ZerophoneSettings(testState: StoredState())
+        s.answer(.blockReels, .keepOpen, now: t0)
+        s.set(.blockReels, false, now: t0)
+        s.answer(.blockReels, .quarter, now: after(hours: 47))
+        XCTAssertTrue(s.isOn(.blockReels))
+        XCTAssertNotNil(s.pendingDate(.blockReels))
+    }
+
+    func testZonderAntwoordOfMetNeeBlijftHetDicht() {
+        let s = ZerophoneSettings(testState: StoredState())
+        s.set(.blockReels, false, now: t0)
+        s.set(.blockExplore, false, now: t0)
+        s.answer(.blockReels, .keepClosed, now: after(hours: 49))
+        XCTAssertTrue(s.isOn(.blockReels))
+        XCTAssertEqual(s.question(now: after(hours: 49)), .blockExplore)
+        XCTAssertNil(s.question(now: after(hours: 72)))
+        s.applyDue(now: after(hours: 72))
+        XCTAssertTrue(s.isOn(.blockExplore))
+        XCTAssertNil(s.pendingDate(.blockExplore))
+        XCTAssertEqual(s.revision, 0)
+    }
+
+    func testKwartierGaatVanzelfDicht() {
+        let s = ZerophoneSettings(testState: StoredState())
+        s.set(.blockReels, false, now: t0)
+        let start = after(hours: 50)
+        s.answer(.blockReels, .quarter, now: start)
+        XCTAssertFalse(s.isOn(.blockReels))
+        XCTAssertEqual(s.nextDue(after: start), start.addingTimeInterval(900))
+        s.applyDue(now: start.addingTimeInterval(899))
+        XCTAssertFalse(s.isOn(.blockReels))
+        s.applyDue(now: start.addingTimeInterval(900))
+        XCTAssertTrue(s.isOn(.blockReels))
+        XCTAssertTrue(s.lastChangeByClock)
+        XCTAssertNil(s.nextDue(after: start.addingTimeInterval(900)))
+    }
+
+    func testVandaagLooptTotMiddernacht() {
+        let s = ZerophoneSettings(testState: StoredState())
+        s.set(.blockReels, false, now: t0)
+        let start = after(hours: 50)
+        s.answer(.blockReels, .today, now: start)
+        let until = s.openUntil(.blockReels)!
+        XCTAssertGreaterThan(until, start)
+        XCTAssertEqual(until, Calendar.current.startOfDay(for: until))
+        XCTAssertLessThanOrEqual(until.timeIntervalSince(start), 25 * 3600)
+    }
+
+    /// Anders maak je van een kwartier met twee tikken een blijvende opening.
+    func testTijdelijkOpenEerderSluitenGeeftGeenTerugdraaitijd() {
+        let s = ZerophoneSettings(testState: StoredState())
+        s.set(.blockReels, false, now: t0)
+        let start = after(hours: 50)
+        s.answer(.blockReels, .quarter, now: start)
+        s.set(.blockReels, true, now: start.addingTimeInterval(60))
+        XCTAssertNil(s.openUntil(.blockReels))
+        s.set(.blockReels, false, now: start.addingTimeInterval(61))
+        XCTAssertTrue(s.isOn(.blockReels))
+        XCTAssertNotNil(s.pendingDate(.blockReels))
+    }
+
+    func testBeginBijBerichten() throws {
+        XCTAssertTrue(StoredState().startInMessages)
+        let old = try JSONDecoder().decode(StoredState.self, from: Data("{}".utf8))
+        XCTAssertFalse(old.startInMessages, "bestaande gebruikers houden de feed")
+        let s = ZerophoneSettings(testState: old)
+        s.setStartInMessages(true)
+        XCTAssertTrue(s.startInMessages)
+        XCTAssertEqual(s.revision, 0, "een voorkeur laadt de pagina niet opnieuw")
+        let saved = try JSONDecoder().decode(StoredState.self, from: JSONEncoder().encode(s.state))
+        XCTAssertEqual(saved, s.state)
+    }
+
+    func testTerugNaarBerichtenNietTijdensInloggenOfChatten() {
+        func may(_ s: String) -> Bool { WebViewStore.mayLeave(URL(string: s)!) }
+        XCTAssertTrue(may("https://www.instagram.com/"))
+        XCTAssertTrue(may("https://www.instagram.com/alice/"))
+        XCTAssertFalse(may("https://www.instagram.com/direct/t/1/"))
+        XCTAssertFalse(may("https://www.instagram.com/accounts/login/"))
+        XCTAssertFalse(may("https://m.facebook.com/login.php"))
+    }
+
+    /// Uitgelogd bleef de inbox een lege witte pagina (gezien op de simulator, 23-12).
+    func testUitgelogdNietNaarDeInbox() {
+        XCTAssertEqual(WebViewStore.messagesURL(signedIn: false, messagesOnly: false), Platform.instagram.startURL)
+        XCTAssertEqual(WebViewStore.messagesURL(signedIn: false, messagesOnly: true), WebViewStore.loginURL)
+        XCTAssertEqual(WebViewStore.messagesURL(signedIn: true, messagesOnly: false), WebViewStore.inboxURL)
+        XCTAssertEqual(WebViewStore.messagesURL(signedIn: true, messagesOnly: true), WebViewStore.inboxURL)
+        XCTAssertTrue(WebViewStore.needsLogin(path: "/direct/inbox/", signedIn: false))
+        XCTAssertFalse(WebViewStore.needsLogin(path: "/direct/inbox/", signedIn: true))
+        XCTAssertFalse(WebViewStore.needsLogin(path: "/accounts/login/", signedIn: false))
+    }
+
+    func testKijkmomenten() {
+        XCTAssertEqual(ReminderStore.cleaned([1200, 750, 750, -1, 1440]), [750, 1200])
+        let requests = ReminderStore.requests(for: [1200, 750, 750])
+        XCTAssertEqual(requests.map(\.identifier), ["zerophone.reminder.750", "zerophone.reminder.1200"])
+        let trigger = requests[0].trigger as? UNCalendarNotificationTrigger
+        XCTAssertEqual(trigger?.dateComponents.hour, 12)
+        XCTAssertEqual(trigger?.dateComponents.minute, 30)
+        XCTAssertEqual(trigger?.repeats, true)
+    }
+
+    func testNogEensTikkenVerlengtOfVerkortDeWachttijdNiet() {
+        let s = ZerophoneSettings(testState: StoredState())
+        s.set(.blockReels, false, now: t0)
+        s.set(.blockReels, false, now: after(hours: 5))
+        XCTAssertEqual(s.pendingDate(.blockReels), after(hours: 48))
+    }
+
+    func testStrengerGaatDirectEnTienMinutenTerug() {
+        let s = ZerophoneSettings(testState: StoredState())
+        s.set(.blockStories, true, now: t0)
+        XCTAssertTrue(s.isOn(.blockStories))
+        s.set(.blockStories, false, now: t0.addingTimeInterval(599))
+        XCTAssertFalse(s.isOn(.blockStories))
+        s.set(.blockStories, true, now: t0)
+        s.set(.blockStories, false, now: t0.addingTimeInterval(601))
+        XCTAssertTrue(s.isOn(.blockStories))
+        XCTAssertNotNil(s.pendingDate(.blockStories))
+    }
+
+    func testBedenktijdKorterPasNaDeHuidige() {
+        let s = ZerophoneSettings(testState: StoredState())
+        s.setDelay(0, now: t0)
+        XCTAssertEqual(s.delayHours, 48)
+        s.applyDue(now: after(hours: 48))
+        XCTAssertEqual(s.delayHours, 0)
+        s.setDelay(72, now: t0)
+        XCTAssertEqual(s.delayHours, 72)
+    }
+
+    func testVergetenPincodeVervaltNaMinstensEenDag() {
+        var state = StoredState()
+        state.delayHours = 0
+        state.pinHash = "x"
+        state.pinSalt = "y"
+        let s = ZerophoneSettings(testState: state)
+        s.requestPinReset(now: t0)
+        s.applyDue(now: after(hours: 23.9))
+        XCTAssertTrue(s.hasPin)
+        s.applyDue(now: after(hours: 24))
+        XCTAssertFalse(s.hasPin)
+    }
+
+    func testOudeOpslagZonderNieuweVeldenBlijftLeesbaar() throws {
+        let state = try JSONDecoder().decode(StoredState.self, from: Data(#"{"blockReels":false}"#.utf8))
+        XCTAssertFalse(state.blockReels)
+        XCTAssertTrue(state.blockExplore)
+        XCTAssertEqual(state.delayHours, 48)
+    }
+}
+
+@MainActor
+final class RulesTests: XCTestCase {
+    private var base: PlatformRules { RulesStore.shared.rules.rules(for: .instagram)! }
+
+    func testStandaard() {
+        let r = base.applying(SectionSettings())
+        XCTAssertTrue(r.isBlocked(path: "/Reels"))
+        XCTAssertFalse(r.isBlocked(path: "/direct/inbox/"))
+        XCTAssertEqual(r.redirect(for: "/explore"), "/explore/search/")
+        XCTAssertTrue(r.opensInPlace(path: "/explore"))
+        XCTAssertFalse(r.opensInPlace(path: "/explore/search/"))
+        XCTAssertTrue(r.isBlocked(path: "/explore/tags/x/"))
+        XCTAssertTrue(r.isSingleView(path: "/reel/Abc_1/"))
+        XCTAssertFalse(r.isAllowedHost("evilinstagram.com"))
+        XCTAssertFalse(r.isAllowedPath(host: "m.facebook.com", path: "/watch/"))
+        XCTAssertTrue(r.isAllowedPath(host: "m.facebook.com", path: "/login.php"))
+    }
+
+    func testSchakelaars() {
+        var s = SectionSettings()
+        s.blockReels = false
+        s.blockStories = true
+        s.messagesOnly = true
+        let r = base.applying(s)
+        XCTAssertFalse(r.isBlocked(path: "/reels/"))
+        XCTAssertNil(r.videoGuard)
+        XCTAssertTrue(r.isBlocked(path: "/stories/alice/"))
+        XCTAssertEqual(r.redirect(for: "/"), "/direct/inbox/")
+    }
+
+    func testGeplakteLink() {
+        XCTAssertEqual(WebViewStore.instagramLink(in: "Kijk! https://www.instagram.com/p/AbC/?igsh=1 haha")?.path, "/p/AbC")
+        XCTAssertEqual(WebViewStore.instagramLink(in: "instagram.com/alice/")?.scheme, "https")
+        XCTAssertNil(WebViewStore.instagramLink(in: "https://evilinstagram.com/p/1"))
+        XCTAssertNil(WebViewStore.instagramLink(in: "https://instagram.com@evil.com/p/1"))
+        XCTAssertNil(WebViewStore.instagramLink(in: "gewoon tekst"))
+    }
+
+    func testGemiddeldeInDeEersteWeek() {
+        let now = Date()
+        func day(_ ago: Int) -> String {
+            StatsStore.dayString(Calendar.current.date(byAdding: .day, value: -ago, to: now)!)
+        }
+        XCTAssertEqual(UsageStore.averageMinutes([:], running: 600, now: now), 10)
+        XCTAssertEqual(UsageStore.averageMinutes([day(0): 600, day(1): 1800], running: 0, now: now), 20)
+        XCTAssertEqual(UsageStore.averageMinutes([day(0): 4200, day(30): 9000], running: 0, now: now), 10)
+    }
+
+    func testZelfcontrole() {
+        let name = "zerophone.tests.health"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        let h = HealthStore(defaults: defaults)
+        XCTAssertEqual(h.state(.feed), .unknown)
+        h.record(.feed, ok: true)
+        XCTAssertEqual(h.state(.feed), .working)
+        h.record(.feed, ok: false)
+        h.record(.feed, ok: false)
+        XCTAssertFalse(h.anyBroken)
+        h.record(.feed, ok: false)
+        XCTAssertEqual(h.state(.feed), .broken)
+        XCTAssertEqual(HealthStore(defaults: defaults).state(.feed), .broken)
+        h.record(.feed, ok: true)
+        XCTAssertEqual(h.state(.feed), .working)
+    }
+}

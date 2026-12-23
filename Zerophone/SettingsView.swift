@@ -49,7 +49,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Instagram")
                 } footer: {
-                    Text("Een schakelaar uit betekent dat dat onderdeel weer open staat. Zet je Reels uit het slot, dan ook het doorswipen. Bij Stories blijft de balk zichtbaar maar opent een story niet. Alleen berichten start Instagram in je inbox en laat de hoofdfeed dicht. Voorgestelde posts verbergen laat de feed ook stoppen zodra de posts van wie je volgt op zijn.")
+                    Text("Een schakelaar uit betekent dat dat onderdeel weer open staat. Zet je Reels open, dan kun je ook doorswipen. Bij Stories blijft de balk zichtbaar maar opent een story niet. Alleen berichten start Instagram in je inbox en laat de hoofdfeed dicht. Voorgestelde posts verbergen laat de feed ook stoppen zodra de posts van wie je volgt op zijn.")
                 }
 
                 Section {
@@ -73,7 +73,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Bedenktijd")
                 } footer: {
-                    Text("Strenger zetten gaat direct. Een onderdeel openzetten gaat pas in na je bedenktijd. De drang om even te kijken is sterk maar gaat snel voorbij; een bewuste keuze staat er over twee dagen nog. We raden 48 uur aan. Langer zetten gaat meteen, korter zetten pas na je huidige bedenktijd. Heb je net iets strenger gezet en bedenk je je, dan kun je tien minuten lang direct terug.")
+                    Text("Strenger zetten gaat direct. Een onderdeel openzetten kan pas na je bedenktijd. Dan vraagt Zerophone of je het nog wilt, en voor hoe lang. Antwoord je niet binnen een dag, dan blijft het dicht. We raden 48 uur aan. Langer zetten gaat meteen, korter zetten pas na je huidige bedenktijd. Heb je net iets strenger gezet en bedenk je je, dan kun je tien minuten lang direct terug.")
                 }
 
                 Section {
@@ -126,14 +126,30 @@ extension SettingsView {
 private struct SectionToggleRow: View {
     @ObservedObject private var settings = ZerophoneSettings.shared
     let section: FilterSection
+    @State private var asking = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Toggle(section.title, isOn: Binding(get: { settings.isOn(section) },
                                                 set: { settings.set(section, $0) }))
-            if let date = settings.pendingDate(section) {
+            if let until = settings.openUntil(section) {
+                Text("Open tot \(until.formatted(date: .omitted, time: .shortened)), daarna vanzelf dicht")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            if settings.awaitsAnswer(section) {
                 HStack {
-                    Text("Gaat open op \(date.formatted(date: .abbreviated, time: .shortened))")
+                    Text("Je bedenktijd is om")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Kies") { asking = true }
+                        .font(.footnote)
+                        .buttonStyle(.borderless)
+                }
+            } else if let date = settings.pendingDate(section) {
+                HStack {
+                    Text("Je kunt kiezen vanaf \(date.formatted(date: .abbreviated, time: .shortened))")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     Spacer()
@@ -143,5 +159,47 @@ private struct SectionToggleRow: View {
                 }
             }
         }
+        .sheet(isPresented: $asking) {
+            OpenQuestionView(section: section) { asking = false }
+        }
+    }
+}
+
+/// De vraag na de bedenktijd. Dicht houden is de grote knop; tijdelijk openen gaat vanzelf weer dicht.
+struct OpenQuestionView: View {
+    let section: FilterSection
+    let onDone: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                Text("Wil je \(section.openName) nog steeds openzetten?")
+                    .font(.title2.weight(.bold))
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+                Text("Je bedenktijd is om. Kies je nu niets, dan blijft het dicht.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.bottom, 8)
+                Button { choose(.keepClosed) } label: { Text("Nee, laat dicht").frame(maxWidth: .infinity) }
+                    .buttonStyle(.borderedProminent)
+                Button { choose(.quarter) } label: { Text("15 minuten open").frame(maxWidth: .infinity) }
+                    .buttonStyle(.bordered)
+                Button { choose(.today) } label: { Text("Vandaag open").frame(maxWidth: .infinity) }
+                    .buttonStyle(.bordered)
+                Button("Open tot ik het zelf dichtzet") { choose(.keepOpen) }
+                    .font(.footnote)
+                    .padding(.top, 8)
+            }
+            .controlSize(.large)
+            .padding(24)
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func choose(_ choice: OpenChoice) {
+        ZerophoneSettings.shared.answer(section, choice)
+        onDone()
     }
 }

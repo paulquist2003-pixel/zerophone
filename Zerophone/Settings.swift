@@ -27,6 +27,22 @@ enum FilterSection: String, CaseIterable, Identifiable {
         case .messagesOnly: return "Alleen berichten"
         }
     }
+
+    /// Wat er opengaat als je de schakelaar uitzet; voor "Wil je ... nog steeds openzetten?".
+    var openName: String {
+        switch self {
+        case .blockReels: return "Reels"
+        case .blockExplore: return "Verkennen"
+        case .blockSuggested: return "voorgestelde posts"
+        case .blockStories: return "Stories"
+        case .messagesOnly: return "de feed"
+        }
+    }
+}
+
+/// Het antwoord op de vraag na de bedenktijd.
+enum OpenChoice: CaseIterable {
+    case keepClosed, quarter, today, keepOpen
 }
 
 /// Bewaart een klein blok gegevens in de sleutelhanger van iOS. Dat blijft meestal staan als de
@@ -77,10 +93,15 @@ struct StoredState: Codable, Equatable {
     /// Een kortere bedenktijd die pas later ingaat.
     var pendingDelayHours: Int?
     var pendingDelayAt: Double?
-    /// Onderdeel -> moment waarop het opengaat.
+    /// Onderdeel -> moment waarop de bedenktijd om is. Daarna volgt eerst de vraag of je het nog wilt.
     var pendingOpen: [String: Double] = [:]
+    /// Onderdeel -> moment waarop een tijdelijke opening vanzelf weer dichtgaat.
+    var openUntil: [String: Double] = [:]
     /// Onderdeel -> moment waarop het strenger is gezet (voor de korte terugdraaitijd).
     var tightenedAt: [String: Double] = [:]
+
+    /// Beginnen in de inbox in plaats van op de feed. Een voorkeur, geen slot: geen bedenktijd.
+    var startInMessages = true
 
     var pinHash: String?
     var pinSalt: String?
@@ -103,6 +124,9 @@ struct StoredState: Codable, Equatable {
         pendingDelayAt = try c.decodeIfPresent(Double.self, forKey: .pendingDelayAt)
         pendingOpen = try c.decodeIfPresent([String: Double].self, forKey: .pendingOpen) ?? [:]
         tightenedAt = try c.decodeIfPresent([String: Double].self, forKey: .tightenedAt) ?? [:]
+        openUntil = try c.decodeIfPresent([String: Double].self, forKey: .openUntil) ?? [:]
+        // Wie de app al had, begon altijd op de feed; dat verandert niet ongevraagd.
+        startInMessages = try c.decodeIfPresent(Bool.self, forKey: .startInMessages) ?? false
         pinHash = try c.decodeIfPresent(String.self, forKey: .pinHash)
         pinSalt = try c.decodeIfPresent(String.self, forKey: .pinSalt)
         pinResetAt = try c.decodeIfPresent(Double.self, forKey: .pinResetAt)
@@ -145,6 +169,7 @@ struct StoredState: Codable, Equatable {
             return state
         }
         var state = StoredState()
+        state.startInMessages = !defaults.bool(forKey: "zerophone.onboardingDone")
         for section in FilterSection.allCases {
             let key = "zerophone.setting." + section.rawValue
             if defaults.object(forKey: key) != nil {
@@ -173,7 +198,8 @@ struct StoredState: Codable, Equatable {
 }
 
 /// De instellingen met het principe: strenger zetten gaat direct, losser zetten pas na de
-/// bedenktijd. Wie zich binnen tien minuten bedenkt na het strenger zetten, mag direct terug.
+/// bedenktijd, en dan nog alleen als je het op dat moment opnieuw kiest. Zonder antwoord binnen
+/// een dag vervalt het verzoek. Wie zich binnen tien minuten bedenkt na het strenger zetten, mag direct terug.
 /// De klok van het toestel telt; wie die verzet, kan de bedenktijd omzeilen.
 @MainActor
 final class ZerophoneSettings: ObservableObject {
@@ -181,17 +207,31 @@ final class ZerophoneSettings: ObservableObject {
 
     static let delayChoices = [0, 6, 12, 24, 48, 72]
     static let undoWindow: TimeInterval = 600
+    /// Zo lang na de bedenktijd kun je nog antwoorden; daarna blijft het dicht.
+    static let answerWindow: TimeInterval = 24 * 3600
+    static let quarterSeconds: TimeInterval = 15 * 60
     static let minPinResetHours = 24
 
     /// Wordt hoger bij elke wijziging die de webview raakt; ContentView past dan de webview aan.
     @Published private(set) var revision = 0
     @Published private(set) var state: StoredState
+    /// De laatste wijziging kwam van de klok (tijdelijke opening voorbij), niet van een tik.
+    private(set) var lastChangeByClock = false
+
+    private let persists: Bool
 
     private init() {
         var loaded = StoredState.load()
         _ = Self.applyDue(to: &loaded, now: Date().timeIntervalSince1970)
         state = loaded
+        persists = true
         loaded.save()
+    }
+
+    /// Voor tests: begint met deze stand en slaat niets op.
+    init(testState: StoredState) {
+        state = testState
+        persists = false
     }
 
     var current: SectionSettings {
@@ -207,9 +247,67 @@ final class ZerophoneSettings: ObservableObject {
 
     func isOn(_ section: FilterSection) -> Bool { state.value(section) }
 
-    /// Moment waarop dit onderdeel opengaat, als dat in de wacht staat.
+    /// Moment waarop de bedenktijd van dit onderdeel om is, als het in de wacht staat.
     func pendingDate(_ section: FilterSection) -> Date? {
         state.pendingOpen[section.rawValue].map { Date(timeIntervalSince1970: $0) }
+    }
+
+    /// Moment waarop dit onderdeel vanzelf weer dichtgaat, als het tijdelijk open staat.
+    func openUntil(_ section: FilterSection) -> Date? {
+        state.openUntil[section.rawValue].map { Date(timeIntervalSince1970: $0) }
+    }
+
+    /// De bedenktijd is om en er is nog geen antwoord.
+    func awaitsAnswer(_ section: FilterSection, now: Date = Date()) -> Bool {
+        guard state.value(section), let at = state.pendingOpen[section.rawValue] else { return false }
+        let t = now.timeIntervalSince1970
+        return t >= at && t < at + Self.answerWindow
+    }
+
+    /// Het eerste onderdeel waarover de app nu een vraag mag stellen.
+    func question(now: Date = Date()) -> FilterSection? {
+        FilterSection.allCases.first { awaitsAnswer($0, now: now) }
+    }
+
+    func answer(_ section: FilterSection, _ choice: OpenChoice, now: Date = Date()) {
+        guard awaitsAnswer(section, now: now) else { return }
+        let key = section.rawValue
+        var next = state
+        next.pendingOpen[key] = nil
+        switch choice {
+        case .keepClosed:
+            break
+        case .quarter:
+            next.openUntil[key] = now.timeIntervalSince1970 + Self.quarterSeconds
+        case .today:
+            let calendar = Calendar.current
+            let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
+            next.openUntil[key] = midnight.timeIntervalSince1970
+        case .keepOpen:
+            next.openUntil[key] = nil
+        }
+        if choice != .keepClosed {
+            next.setValue(section, false)
+            next.tightenedAt[key] = nil
+        }
+        store(next, filterChanged: choice != .keepClosed)
+    }
+
+    /// Eerstvolgende moment waarop er iets verandert zonder dat iemand tikt.
+    func nextDue(after now: Date = Date()) -> Date? {
+        let t = now.timeIntervalSince1970
+        var times = Array(state.openUntil.values)
+        for at in state.pendingOpen.values { times += [at, at + Self.answerWindow] }
+        times += [state.pendingDelayAt, state.pinResetAt].compactMap { $0 }
+        return times.filter { $0 > t }.min().map { Date(timeIntervalSince1970: $0) }
+    }
+
+    var startInMessages: Bool { state.startInMessages }
+
+    func setStartInMessages(_ on: Bool) {
+        var next = state
+        next.startInMessages = on
+        store(next, filterChanged: false)
     }
 
     var pendingDelay: (hours: Int, date: Date)? {
@@ -231,7 +329,10 @@ final class ZerophoneSettings: ObservableObject {
             next.pendingOpen[key] = nil
             if !next.value(section) {
                 next.setValue(section, true)
-                next.tightenedAt[key] = t
+                // Een tijdelijke opening eerder sluiten geeft geen tien minuten terugdraaitijd:
+                // anders maak je van een kwartier met twee tikken een blijvende opening.
+                next.tightenedAt[key] = next.openUntil[key] == nil ? t : nil
+                next.openUntil[key] = nil
                 changedFilter = true
             }
         } else {
@@ -316,18 +417,24 @@ final class ZerophoneSettings: ObservableObject {
     func applyDue(now: Date = Date()) {
         var next = state
         let filterChanged = Self.applyDue(to: &next, now: now.timeIntervalSince1970)
-        if next != state { store(next, filterChanged: filterChanged) }
+        if next != state { store(next, filterChanged: filterChanged, byClock: true) }
     }
 
     /// Geeft terug of een schakelaar is omgezet.
     private static func applyDue(to state: inout StoredState, now: Double) -> Bool {
         var filterChanged = false
         for section in FilterSection.allCases {
-            guard let at = state.pendingOpen[section.rawValue], at <= now else { continue }
-            state.pendingOpen[section.rawValue] = nil
-            if state.value(section) {
-                state.setValue(section, false)
-                filterChanged = true
+            let key = section.rawValue
+            if let until = state.openUntil[key], until <= now {
+                state.openUntil[key] = nil
+                if !state.value(section) {
+                    state.setValue(section, true)
+                    filterChanged = true
+                }
+            }
+            // Bedenktijd om: niets gaat vanzelf open (zie `question`); zonder antwoord vervalt het.
+            if let at = state.pendingOpen[key], at + answerWindow <= now {
+                state.pendingOpen[key] = nil
             }
         }
         if let hours = state.pendingDelayHours, let at = state.pendingDelayAt, at <= now {
@@ -343,10 +450,11 @@ final class ZerophoneSettings: ObservableObject {
         return filterChanged
     }
 
-    private func store(_ next: StoredState, filterChanged: Bool) {
+    private func store(_ next: StoredState, filterChanged: Bool, byClock: Bool = false) {
         guard next != state else { return }
+        if filterChanged { lastChangeByClock = byClock }
         state = next
-        next.save()
+        if persists { next.save() }
         if filterChanged { revision += 1 }
     }
 }

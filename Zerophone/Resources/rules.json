@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 7,
   "platforms": {
     "instagram": {
       "allowedHostSuffixes": ["instagram.com", "facebook.com", "fbcdn.net", "cdninstagram.com"],
@@ -8,6 +8,12 @@
       },
       "allowedPathPrefixes": ["/explore/search/"],
       "redirects": { "/explore/": "/explore/search/", "/explore/search/keyword/": "/explore/search/" },
+      "searchInPlace": {
+        "path": "/explore/",
+        "inputSelector": "input",
+        "coverSelectors": ["img", "video", "canvas", "a[href*='/p/']", "a[href*='/reel/']", "a[href*='/tv/']"],
+        "showSelectors": ["a[href]:not([href*='/p/']):not([href*='/reel/']):not([href*='/tv/']):not([href*='/reels/']):not([href*='/explore/']) img"]
+      },
       "blockedExactPaths": [],
       "blockedPathPrefixes": ["/reels/", "/explore/"],
       "singleViewPathPattern": "^/([A-Za-z0-9._]+/)?reel/[A-Za-z0-9_-]+/?$",
@@ -51,7 +57,7 @@
         "selfSelector": "a[href^='/accounts/edit']",
         "hidePostLinks": ["a[href*='/p/']", "a[href*='/reel/']", "a[href*='/tv/']"],
         "hideAlways": ["a[href*='/stories/']", "a[href$='/reels/']", "a[href$='/tagged/']"],
-        "message": "Alleen content van accounts die je volgt"
+        "message": "Je volgt dit account niet. Zerophone laat daarom geen posts, reels of stories zien. Een bericht sturen kan wel."
       }
     },
     "snapchat": {

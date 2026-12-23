@@ -14,6 +14,9 @@ Communiceer in het Nederlands, direct en zonder em-dashes.
 ## Filterlaag (`Zerophone/Resources/filter.js`, `rules.json`)
 - Na elke wijziging: `cd tests && npm ci && npm test`. Alle tests moeten slagen. De workflow
   "Filtertests" draait dezelfde test op GitHub.
+- Sneller: `ONLY=testHealth,testReady npm test` draait alleen die onderdelen.
+- `filter.js` draait in een eigen JavaScript-wereld (`WebViewStore.filterWorld`). `history` van de
+  site is daar niet te onderscheppen; routewissels komen via `webView.url` en `__SV_route()`.
 - Nieuwe functionaliteit in `filter.js` krijgt tests in `tests/filter.test.js`.
 - Verhoog `"version"` in `rules.json` bij elke wijziging van dat bestand.
 - Nieuwe sleutels in `rules.json` moeten ook in de Codable-structs in `FilterRules.swift`
@@ -23,6 +26,8 @@ Communiceer in het Nederlands, direct en zonder em-dashes.
   `window.__SV_state()`, `window.__SV_classify(pad)`). Noem ongecontroleerde aannames als zodanig.
 
 ## Bouwen en uploaden
+- `App-tests` draait bij elke push die de app raakt, op een iPhone-simulator. Eerst groen en de
+  schermafdrukken bekeken, dan pas TestFlight.
 - `Build IPA` (compileertest) draait alleen bij wijzigingen in `Zerophone/**`, `project.yml`
   of `build.yml`. De TestFlight-build start je handmatig:
   `gh api -X POST repos/paulquist2003-pixel/zerophone/actions/workflows/testflight.yml/dispatches -f ref=main`
@@ -43,7 +48,12 @@ Communiceer in het Nederlands, direct en zonder em-dashes.
   interne API, geen wachtwoorden opslaan, geen gegevens naar eigen servers, geen downloads.
 
 ## Niet doen
+- Runs die op goedkeuring voor de omgeving `apple` wachten nooit zelf goedkeuren, ook niet via de API.
+  Meld aan Paul dat de run klaarstaat, met de link. Zet Apple-secrets nooit terug als repo-secret.
+- Nooit een `WKWebView` maken vóór het eerste venster (dus niet in `ZerophoneApp.init` of via
+  `WebViewStore.instagram` daar): de app crasht dan bij de eerste tik (build 10, iOS 27).
 - Geen wachtwoorden, sleutels of tokens in code, documenten of formulieren.
 - Niet inloggen bij App Store Connect; gebruik de API-workflows (`status.yml`, `tester.yml`).
-- `isInspectable = true` staat in Release aan voor de testfase. Moet uit voordat de app naar de
-  App Store gaat.
+- `isInspectable` staat alleen aan in Debug en in TestFlight-builds met de invoer
+  `web_inspector=true` (vlag `ZEROPHONE_INSPECTABLE`). Zo'n build nooit naar de App Store of
+  externe testers; zet de vlag nooit vast in `project.yml`.

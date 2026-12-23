@@ -26,7 +26,8 @@ function makeEnv({ platform = 'instagram', url, html = '', lockZoom = true, head
   const messages = [];
   const ios = [];
   const vc = new VirtualConsole();
-  vc.on('jsdomError', (e) => { if (!/Not implemented/.test(String(e.message))) console.log('    jsdomError: ' + e.message); });
+  let closed = false; // jsdom roept de MutationObserver nog aan na close(); een browser doet dat niet
+  vc.on('jsdomError', (e) => { if (!closed && !/Not implemented/.test(String(e.message))) console.log('    jsdomError: ' + e.message); });
   const dom = new JSDOM(`<!doctype html><html><head>${head}</head><body>${html}</body></html>`, {
     url, runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: vc,
   });
@@ -54,8 +55,9 @@ function makeEnv({ platform = 'instagram', url, html = '', lockZoom = true, head
       const r = rect || el.getBoundingClientRect();
       ios[0].cb([{ target: el, isIntersecting: visible, intersectionRatio: visible ? ratio : 0, boundingClientRect: r }]);
     },
-    go(p) { w.history.pushState({}, '', p); },
-    close() { w.close(); },
+    // Zoals in de app: de site wisselt de URL, Swift ziet dat en roept __SV_route aan.
+    go(p) { w.history.pushState({}, '', p); w.__SV_route(); },
+    close() { closed = true; w.close(); },
   };
 }
 
@@ -186,10 +188,17 @@ async function testFollowGate() {
   await sleep(350);
   let css = lockText(env);
   check('Volgen-knop: sv-lock gevuld', /display:none!important/.test(css) && /a\[href\*='\/p\/'\]/.test(css), css);
-  check('Volgen-knop: notice met de melding', env.byType('notice').length === 1 && env.byType('notice')[0].code === 'followGate' && !('text' in env.byType('notice')[0]), env.messages);
+  const card = () => env.d.getElementById('sv-gate-card');
+  check('Volgen-knop: blijvende uitlegkaart', !!card() && card().textContent === RULES.platforms.instagram.followGate.message);
   check('state: relation stranger en gateLocked gezet', env.w.__SV_state().relation === 'stranger' && env.w.__SV_state().gateLocked === '/alice/', env.w.__SV_state());
   await sleep(200);
-  check('notice wordt niet herhaald voor dezelfde pagina', env.byType('notice').length === 1, env.byType('notice').length);
+  check('uitlegkaart staat er maar één keer', env.d.querySelectorAll('#sv-gate-card').length === 1);
+  env.go('/direct/inbox/');
+  check('uitlegkaart weg op een andere pagina', !card());
+  const shared = gateEnv('/reel/BBB/', '<button>Volgen</button>' + posts);
+  await sleep(350);
+  check('gedeelde reel van een vreemde: rest dicht, geen uitlegkaart', lockText(shared) !== '' && !shared.d.getElementById('sv-gate-card'));
+  shared.close();
   // Echt effect: de selectors raken de postlinks
   const sel = css.slice(0, css.lastIndexOf('{'));
   check('verbergselectors raken postlinks en stories', env.d.querySelectorAll(sel).length === 3, env.d.querySelectorAll(sel).length);
@@ -205,7 +214,7 @@ async function testFollowGate() {
   env = gateEnv('/carol/', '<header><button>Volgend</button></header>' + posts);
   await sleep(350);
   check('Volgend: sv-lock leeg', lockText(env) === '', lockText(env));
-  check('Volgend: geen notice', env.byType('notice').length === 0);
+  check('Volgend: geen uitlegkaart', !env.d.getElementById('sv-gate-card'));
   check('state: relation followed', env.w.__SV_state().relation === 'followed');
   env.close();
 
@@ -255,7 +264,7 @@ async function testFollowGate() {
   for (const p of ['/direct/inbox/', '/explore/search/', '/stories/alice/123/', '/accounts/edit/']) {
     env = gateEnv(p, '<button>Volgen</button>' + posts);
     await sleep(300);
-    check(`vrijgesteld ${p}: sv-lock leeg, geen notice`, lockText(env) === '' && env.byType('notice').length === 0, { css: lockText(env), msgs: env.messages });
+    check(`vrijgesteld ${p}: sv-lock leeg, geen kaart`, lockText(env) === '' && !env.d.getElementById('sv-gate-card'), { css: lockText(env), msgs: env.messages });
     env.close();
   }
 
@@ -710,13 +719,13 @@ async function testRulesContract() {
   console.log('\n[rules.json tegenover de Swift-structs]');
   // Verplichte sleutels (niet-optionele Codable-velden); ontbreekt er één, dan faalt het decoderen -> fatalError bij start.
   const platformRequired = ['allowedHostSuffixes', 'allowedPathPrefixes', 'redirects', 'blockedExactPaths', 'blockedPathPrefixes', 'hideSelectors', 'textRules'];
-  const platformOptional = ['singleViewPathPattern', 'feedFilter', 'videoGuard', 'followGate', 'hostPathAllow'];
+  const platformOptional = ['singleViewPathPattern', 'feedFilter', 'videoGuard', 'followGate', 'hostPathAllow', 'searchInPlace'];
   const ffKeys = ['feedPaths', 'postSelector', 'followTexts'];
   const ffOptional = ['endAfterHidden', 'endText'];
   const vgKeys = ['pagePatterns', 'overlayPathPrefixes', 'exemptPathPrefixes'];
   const fgRequired = ['pathPatterns', 'exemptPathPrefixes', 'followTexts', 'followedTexts', 'hidePostLinks', 'hideAlways', 'message'];
   const fgOptional = ['selfSelector'];
-  check('versie is 4', RULES.version === 4, RULES.version);
+  check('versie is 7', RULES.version === 7, RULES.version);
   for (const [name, p] of Object.entries(RULES.platforms)) {
     const missing = platformRequired.filter((k) => !(k in p));
     check(`${name}: alle verplichte sleutels aanwezig`, missing.length === 0, missing);
@@ -732,6 +741,11 @@ async function testRulesContract() {
       const m = ffKeys.filter((k) => !(k in p.feedFilter));
       const u = Object.keys(p.feedFilter).filter((k) => !ffKeys.concat(ffOptional).includes(k));
       check(`${name}: feedFilter komt overeen met struct`, m.length === 0 && u.length === 0 && Array.isArray(p.feedFilter.feedPaths) && typeof p.feedFilter.postSelector === 'string' && Array.isArray(p.feedFilter.followTexts), { m, u });
+    }
+    if (p.searchInPlace) {
+      const s = p.searchInPlace;
+      check(`${name}: searchInPlace komt overeen met struct en heeft een redirect als vangnet`,
+        Object.keys(s).sort().join() === 'coverSelectors,inputSelector,path,showSelectors' && Array.isArray(s.coverSelectors) && !!p.redirects[s.path], s);
     }
     if (p.hostPathAllow) {
       const okMap = Object.entries(p.hostPathAllow).every(([h, list]) => p.allowedHostSuffixes.includes(h) && Array.isArray(list) && list.every((x) => typeof x === 'string' && x.startsWith('/') && x === x.toLowerCase()));
@@ -929,17 +943,172 @@ async function testRestrictedHost() {
   env3.close();
 }
 
+async function testReady() {
+  console.log('\n[klaar-signaal voor het laadscherm]');
+  // Alleen het opstartscherm van de site: nog niet klaar.
+  const env = makeEnv({ url: 'https://www.instagram.com/', html: '<div id="splash"><svg></svg></div>' });
+  await sleep(250);
+  check('alleen een opstartscherm: nog geen ready', env.byType('ready').length === 0 && env.w.__SV_state().ready === false, env.messages);
+  const nav = env.d.createElement('nav');
+  nav.innerHTML = '<a href="/">Home</a>';
+  env.d.body.appendChild(nav);
+  await sleep(250);
+  check('navigatie verschijnt: één ready', env.byType('ready').length === 1 && env.w.__SV_state().ready === true, env.messages);
+  const main = env.d.createElement('main');
+  env.d.body.appendChild(main);
+  await sleep(250);
+  check('meer inhoud daarna: geen tweede ready', env.byType('ready').length === 1);
+  env.close();
+
+  // Inlogscherm (niet ingelogd): het formulier telt als inhoud.
+  const env2 = makeEnv({ url: 'https://www.instagram.com/accounts/login/', html: '<div><form><input name="username"></form></div>' });
+  await sleep(250);
+  check('inlogformulier: ready', env2.byType('ready').length === 1, env2.messages);
+  env2.close();
+
+  // Niets herkenbaars: na het load-event alsnog ready (vangnet).
+  const env3 = makeEnv({ url: 'https://www.instagram.com/', html: '<div id="root"></div>' });
+  await sleep(250);
+  check('geen herkenbare inhoud: nog geen ready', env3.byType('ready').length === 0);
+  env3.w.dispatchEvent(new env3.w.Event('load'));
+  await sleep(1600);
+  check('1,5 s na load alsnog ready', env3.byType('ready').length === 1, env3.messages);
+  env3.close();
+}
+
+async function testSearchInPlace() {
+  console.log('\n[zoeken zonder herladen]');
+  const url = 'https://www.instagram.com/';
+  const html = '<main id="m"><img id="foto"><a id="z" href="/explore/">Zoeken</a><a id="k" href="/explore/search/keyword/">x</a></main>';
+  const vis = (env, id) => env.w.getComputedStyle(env.d.getElementById(id)).visibility;
+  const click = (env, id) => {
+    const ev = new env.w.MouseEvent('click', { bubbles: true, cancelable: true });
+    env.d.getElementById(id).dispatchEvent(ev);
+    return ev.defaultPrevented;
+  };
+  const grid = '<input id="q"><img id="g"><a id="p" href="/p/X/"><span>post</span><img id="pi"></a><a href="/anna/"><img id="av"></a><a href="/reels/X/"><img id="ri"></a>';
+
+  const env = makeEnv({ url, html });
+  await sleep(250);
+  let reached = false;
+  env.d.body.addEventListener('click', () => { reached = true; });
+  check('tik op Verkennen gaat door naar de site', click(env, 'z') === false && reached);
+  check('foto op de feed blijft zichtbaar', vis(env, 'foto') === 'visible');
+  // De site wisselt zelf; Swift heeft __SV_route nog niet aangeroepen.
+  env.w.history.pushState({}, '', '/explore/');
+  env.d.getElementById('m').innerHTML = grid;
+  await Promise.resolve();
+  check('raster onzichtbaar vóór het tekenen (microtaak)', vis(env, 'g') === 'hidden' && vis(env, 'p') === 'hidden');
+  check('raster met andere links (bijv. /popular/) ook onzichtbaar zolang er niets is ingetypt', vis(env, 'av') === 'hidden');
+  env.d.getElementById('q').value = 'an';
+  env.d.getElementById('q').dispatchEvent(new env.w.Event('input', { bubbles: true }));
+  check('na typen: profielfoto bij een zoekresultaat zichtbaar', vis(env, 'av') === 'visible');
+  check('foto in een post- of reellink onzichtbaar', vis(env, 'pi') === 'hidden' && vis(env, 'ri') === 'hidden');
+  check('zoekveld zichtbaar', vis(env, 'q') === 'visible');
+  await sleep(2700);
+  check('zoekveld gevonden: geen vangnet', env.byType('searchFallback').length === 0 && env.w.__SV_diagnose().zoekenZonderHerladen === 'werkt');
+  env.go('/explore/search/');
+  check('op het zoekscherm zijn foto\'s weer zichtbaar', vis(env, 'g') === 'visible');
+  env.go('/explore/');
+  check('terug op Verkennen: weer onzichtbaar', vis(env, 'g') === 'hidden');
+  env.go('/alice/');
+  check('ander pad: afdekking weg', vis(env, 'g') === 'visible');
+  env.close();
+
+  const env2 = makeEnv({ url, html });
+  await sleep(250);
+  env2.d.getElementById('m').innerHTML = '<img id="g">';
+  env2.go('/explore/');
+  env2.d.getElementById('m').innerHTML = '<a href="/popular/x/">x</a>'.repeat(6);
+  await sleep(2700);
+  check('raster zonder zoekveld: één keer vangnet', env2.byType('searchFallback').length === 1, env2.messages);
+  env2.close();
+
+  const env3 = makeEnv({ url, html });
+  await sleep(250);
+  env3.d.getElementById('m').innerHTML = '<img id="g">';
+  env3.go('/explore/');
+  await sleep(300);
+  env3.go('/direct/inbox/');
+  await sleep(2500);
+  check('snel weer weg: geen vangnet', env3.byType('searchFallback').length === 0);
+  env3.close();
+
+  // Trage verbinding: het adres is al gewisseld, de pagina nog niet.
+  const slow = makeEnv({ url, html });
+  const never = makeEnv({ url, html });
+  await sleep(250);
+  slow.go('/explore/');
+  never.go('/explore/');
+  await sleep(3500);
+  check('pagina nog niet geladen: vangnet wacht', slow.byType('searchFallback').length === 0);
+  slow.d.getElementById('m').innerHTML = '<input id="q">';
+  await sleep(7500);
+  check('zoekveld kwam later: geen vangnet', slow.byType('searchFallback').length === 0 && slow.w.__SV_diagnose().zoekenZonderHerladen === 'werkt');
+  check('na 8 s nog niets: wel vangnet, één keer', never.byType('searchFallback').length === 1);
+  slow.close();
+  never.close();
+
+  const out = makeEnv({ url, html: html + '<a href="/accounts/login/">Log in</a>' });
+  await sleep(250);
+  check('uitgelogd: zoeken via de oude omleiding', click(out, 'z') === true);
+  out.close();
+
+  const env4 = makeEnv({ url, html });
+  await sleep(250);
+  check('trefwoordzoeken wordt nog steeds omgeleid', click(env4, 'k') === true);
+  env4.close();
+}
+
+async function testReadyTiming() {
+  console.log('\n[klaar-signaal zonder wachten]');
+  const env = makeEnv({ url: 'https://www.instagram.com/', html: '<div id="splash"></div>' });
+  await sleep(20);
+  env.d.body.appendChild(env.d.createElement('div')); // ronde gehad: de volgende wacht normaal 150 ms
+  await sleep(5);
+  const main = env.d.createElement('main');
+  main.innerHTML = '<article id="s"><button>Volgen</button></article>';
+  env.d.body.appendChild(main);
+  await Promise.resolve();
+  check('ready direct bij de eerste inhoud', env.byType('ready').length === 1);
+  check('en dan is er al gefilterd', env.d.getElementById('s').hasAttribute('data-sv-hidden'));
+  env.close();
+}
+
+async function testHealth() {
+  console.log('\n[zelfcontrole en tik]');
+  const mk = (url, html) => makeEnv({ url: 'https://www.instagram.com' + url, html });
+  const feedOk = mk('/', '<main><article><p>post</p></article></main>');
+  const feedBad = mk('/', '<main><section>andere opbouw</section></main>');
+  const out = mk('/', '<main><a href="/accounts/login/">Log in</a></main>');
+  const profOk = mk('/alice/', '<main><button>Volgend</button></main>');
+  const profBad = mk('/geheimenaam/', '<main><button>Abonnieren</button></main>');
+  const moved = mk('/alice/', '<main></main>');
+  await sleep(300);
+  moved.go('/direct/inbox/');
+  await sleep(6100);
+  const h = (e) => e.byType('health');
+  check('feed met posts: herkend', h(feedOk).length === 1 && h(feedOk)[0].area === 'feed' && h(feedOk)[0].ok === true, h(feedOk));
+  check('feed zonder herkende posts: niet herkend', h(feedBad).length === 1 && h(feedBad)[0].ok === false, h(feedBad));
+  check('uitgelogd: geen oordeel', h(out).length === 0, h(out));
+  check('profiel met bekende knop: herkend', h(profOk).length === 1 && h(profOk)[0].area === 'profile' && h(profOk)[0].ok === true, h(profOk));
+  check('profiel met onbekende knop: niet herkend', h(profBad).length === 1 && h(profBad)[0].ok === false, h(profBad));
+  check('intussen doorgeklikt: geen oordeel', h(moved).length === 0, h(moved));
+  check('oordeel bevat geen naam of pad', !/geheimenaam/.test(JSON.stringify(h(profBad))));
+  const diag = JSON.stringify(profBad.w.__SV_diagnose());
+  check('controle bevat geen naam of knoptekst', !/geheimenaam|Abonnieren/.test(diag) && /"relatie":"unknown"/.test(diag), diag);
+  profOk.d.querySelector('button').dispatchEvent(new profOk.w.MouseEvent('click', { bubbles: true }));
+  check('nagemaakte klik van de pagina telt niet als tik', profOk.byType('tap').length === 0);
+  [feedOk, feedBad, out, profOk, profBad, moved].forEach((e) => e.close());
+}
+
+const TESTS = { testSearchInPlace, testReadyTiming, testHealth, testReady, testRulesContract, testFeedEnd, testRestrictedHost, testClassify, testTextRules, testFeedFilter, testZoomLock, testFollowGate, testVideoGuard, testProtection };
+
+// Alles, of alleen de genoemde onderdelen: ONLY=testHealth,testReady npm test
+const only = (process.env.ONLY || '').split(',').filter(Boolean);
 (async () => {
-  await testRulesContract();
-  await testFeedEnd();
-  await testRestrictedHost();
-  await testClassify();
-  await testTextRules();
-  await testFeedFilter();
-  await testZoomLock();
-  await testFollowGate();
-  await testVideoGuard();
-  await testProtection();
+  for (const name of only) if (!TESTS[name]) throw new Error('Onbekend onderdeel: ' + name);
+  for (const name of only.length ? only : Object.keys(TESTS)) await TESTS[name]();
   console.log(`\n${passed} geslaagd, ${failures.length} mislukt`);
   if (failures.length) { console.log('Mislukt:\n - ' + failures.join('\n - ')); process.exit(1); }
   process.exit(0);

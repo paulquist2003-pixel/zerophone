@@ -1,0 +1,100 @@
+# App-tests: start Zerophone op een iPhone-simulator, tikt erin, draait de Swift-tests en
+# filter.js in een echte WKWebView, en bewaart schermafdrukken (niet ingelogd) als artifact.
+# Draait bij elke push die de app raakt. Vangt crashes zoals die van build 10 voor TestFlight.
+name: App-tests
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "Zerophone/**"
+      - "ZerophoneTests/**"
+      - "ZerophoneUITests/**"
+      - "project.yml"
+      - ".github/scripts/xcodegen.sh"
+      - ".github/workflows/apptest.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: App-tests (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # xcode-27: iOS 27, zoals Pauls iPhone, en dezelfde Xcode als de TestFlight-build.
+        # macos-26: iOS 26, gebouwd met Xcode 26. De TestFlight-build gebruikt xcode-27.
+        # macos-26-intel: hetzelfde op een Intel-Mac; andere wachtrij als de arm64-Macs vol zijn.
+        runner: [xcode-27, macos-26, macos-26-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: XcodeGen installeren en project genereren
+        run: .github/scripts/xcodegen.sh
+
+      - name: Simulator kiezen
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available | grep -E "iOS|iPhone" || true
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          best = None
+          for runtime, devices in json.load(sys.stdin)["devices"].items():
+              m = re.search(r"iOS-(\d+)-(\d+)", runtime)
+              if not m: continue
+              for d in devices:
+                  if re.match(r"iPhone \d", d["name"]):
+                      key = (int(m[1]), int(m[2]))
+                      if best is None or key > best[0]: best = (key, d["udid"], d["name"])
+          print(best[1]); print("Gekozen:", best[2], "iOS", best[0], file=sys.stderr)')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+
+      - name: Compileren
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project Zerophone.xcodeproj -scheme Zerophone \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" 2>&1 \
+            | grep --line-buffered -E "error:|warning: |\*\* "
+
+      # Een koude simulator is soms te traag: "Timed out waiting for AX loaded notification".
+      - name: Simulator helemaal opstarten
+        timeout-minutes: 15
+        run: |
+          xcrun simctl bootstatus "$UDID" -b
+          # Direct na het opstarten indexeert en migreert de simulator nog; dan staan WebViews en
+          # tikken soms een minuut stil. Wachten tot de Mac tot rust komt, hooguit 4 minuten.
+          CORES=$(sysctl -n hw.ncpu)
+          for _ in $(seq 24); do
+            LOAD=$(sysctl -n vm.loadavg | awk '{print int($2)}')
+            echo "OPWARMEN belasting $LOAD op $CORES kernen"
+            [ "$LOAD" -lt "$CORES" ] && break
+            sleep 10
+          done
+
+      - name: Tests
+        timeout-minutes: 20
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project Zerophone.xcodeproj -scheme Zerophone \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
+            -resultBundlePath "$RUNNER_TEMP/uit.xcresult" -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 180 2>&1 \
+            | grep --line-buffered -E "error:|Test Case|Test Suite|Executed|OPWARMEN|METING|failed|\*\* "
+
+      - name: Schermafdrukken uitpakken
+        if: always()
+        run: |
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/uit.xcresult" \
+            --output-path "$RUNNER_TEMP/schermen" || true
+          python3 .github/scripts/testverslag.py "$RUNNER_TEMP/schermen"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: schermafdrukken-${{ matrix.runner }}
+          path: ${{ runner.temp }}/schermen
+          retention-days: 14

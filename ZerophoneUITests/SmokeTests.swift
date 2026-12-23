@@ -1,0 +1,118 @@
+import XCTest
+
+/// Start de app echt op en tikt erin. Build 10 crashte bij de eerste tik op Instagram; dit vangt
+/// zoiets voordat een build naar TestFlight gaat. Maakt schermafdrukken (niet ingelogd).
+final class SmokeTests: XCTestCase {
+    override func setUp() { continueAfterFailure = true }
+
+    private func launch(onboarded: Bool) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-zerophone.onboardingDone", onboarded ? "YES" : "NO"]
+        app.launch()
+        return app
+    }
+
+    private func shot(_ name: String) {
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
+    func testEersteStart() {
+        let app = launch(onboarded: false)
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+        sleep(2)
+        shot("1-eerste-start")
+    }
+
+    func testInstagramTikkenEnVegen() {
+        let app = launch(onboarded: true)
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 30))
+        sleep(12)
+        shot("2-instagram")
+        let web = app.webViews.firstMatch
+        web.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+        web.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
+        sleep(2)
+        shot("3-na-tikken")
+        web.swipeUp()
+        web.swipeDown()
+        XCTAssertEqual(app.state, .runningForeground)
+        app.tabBars.buttons["Instagram"].tap()
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        sleep(2)
+        shot("4-na-achtergrond")
+    }
+
+    /// Tikt op het vergrootglas van de echte site (niet ingelogd) en leest daarna af hoe lang de
+    /// start duurde en hoe vaak de hele pagina laadde. Geen oordeel over de site zelf: dat kan
+    /// per dag verschillen. De schermafdrukken zijn het resultaat.
+    func testZoekenEnSnelheid() {
+        let app = launch(onboarded: true)
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 30))
+        // De knop werkt voor wie bij Berichten begint; het vergrootglas staat op de feed.
+        app.tabBars.buttons["Zerophone"].tap()
+        let feed = app.buttons["Naar de feed"].firstMatch
+        for _ in 0..<4 where !(feed.exists && feed.isHittable) { app.swipeUp() }
+        feed.tap()
+        sleep(12)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.675, dy: 0.88)).tap()
+        sleep(1)
+        shot("8-zoeken-na-1s")
+        sleep(6)
+        shot("9-zoeken-na-7s")
+        sleep(18)
+        shot("9a-zoeken-na-25s")
+        let web = app.webViews.firstMatch
+        NSLog("METING zoeken na 25 s: %d zoekvelden, %d invoervelden, %d links, %d teksten",
+              web.searchFields.count, web.textFields.count, web.links.count, web.staticTexts.count)
+        app.tabBars.buttons["Zerophone"].tap()
+        let more = app.buttons["Problemen oplossen"].firstMatch
+        for _ in 0..<5 where !(more.exists && more.isHittable) { app.swipeUp() }
+        more.tap()
+        let row = app.staticTexts["Hele pagina geladen vandaag"]
+        for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }
+        shot("9b-snelheid")
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
+    func testZerophoneTabEnInstellingen() {
+        let app = launch(onboarded: true)
+        let tab = app.tabBars.buttons["Zerophone"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 20))
+        tab.tap()
+        sleep(2)
+        shot("5-zerophone")
+        let settings = app.buttons["Instellingen"].firstMatch
+        for _ in 0..<5 where !settings.isHittable { app.swipeUp() }
+        shot("6-zerophone-lager")
+        settings.tap()
+        XCTAssertTrue(app.switches["Reels blokkeren"].waitForExistence(timeout: 10))
+        shot("7-instellingen")
+        app.buttons["Klaar"].tap()
+        let help = app.buttons["Hulp en uitleg"].firstMatch
+        for _ in 0..<5 where !(help.exists && help.isHittable) { app.swipeUp() }
+        shot("7b-zerophone-onderaan")
+        help.tap()
+        XCTAssertTrue(app.navigationBars["Hulp en uitleg"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
+    /// De vraag na de bedenktijd (alleen in Debug op te roepen met dit startargument).
+    func testVraagNaDeBedenktijd() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-zerophone.onboardingDone", "YES", "-zerophone.testQuestion", "YES"]
+        app.launch()
+        let no = app.buttons["Nee, laat dicht"]
+        XCTAssertTrue(no.waitForExistence(timeout: 30))
+        sleep(1)
+        shot("10-vraag-na-bedenktijd")
+        no.tap()
+        XCTAssertTrue(no.waitForNonExistence(timeout: 10))
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+}

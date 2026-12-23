@@ -13,20 +13,20 @@ on:
       - ".github/workflows/build.yml"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: xcode-27   # iOS 27-SDK; Apple eist die vanaf april 2027 (ITMS-90725)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Xcode-versie tonen
         run: xcodebuild -version && xcrun --sdk iphoneos --show-sdk-version
 
-      - name: XcodeGen installeren
-        run: brew install xcodegen
-
-      - name: Xcode-project genereren
-        run: xcodegen
+      - name: XcodeGen installeren en project genereren
+        run: .github/scripts/xcodegen.sh
 
       - name: Bouwen (zonder ondertekening)
         run: |
@@ -42,7 +42,7 @@ jobs:
           cp -R build/Release-iphoneos/Zerophone.app Payload/
           zip -qry Zerophone-unsigned.ipa Payload
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: Zerophone-ipa
           path: Zerophone-unsigned.ipa

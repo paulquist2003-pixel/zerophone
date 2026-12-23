@@ -49,8 +49,22 @@ struct FollowGate: Codable, Hashable {
     let selfSelector: String?
     let hidePostLinks: [String]
     let hideAlways: [String]
-    /// Melding die getoond wordt bij een account dat je niet volgt.
+    /// Uitleg die op de pagina blijft staan bij een account dat je niet volgt.
     let message: String
+}
+
+/// Zoeken zonder herladen (filter.js): tikt de gebruiker op Verkennen, dan wisselt de site zelf van
+/// pagina, zonder heel Instagram opnieuw te laden. Het raster blijft onzichtbaar en alleen het
+/// zoekveld is te gebruiken. Een volledige lading van dit pad volgt nog steeds `redirects`.
+struct SearchInPlace: Codable, Hashable {
+    /// Pad (kleine letters, afsluitende "/") dat de site zelf mag openen; staat ook in `redirects`.
+    let path: String
+    /// Staat dit na een paar seconden niet in de pagina, dan gaat de app alsnog naar `redirects`.
+    let inputSelector: String
+    /// Wat op dit pad onzichtbaar blijft.
+    let coverSelectors: [String]
+    /// Uitzondering daarop: profielfoto's bij zoekresultaten. Moet specifieker zijn dan de dekking.
+    let showSelectors: [String]
 }
 
 /// Regels per platform. Paden worden genormaliseerd naar kleine letters met een
@@ -76,6 +90,7 @@ struct PlatformRules: Codable {
     let feedFilter: FeedFilter?
     let videoGuard: VideoGuard?
     let followGate: FollowGate?
+    var searchInPlace: SearchInPlace?
 
     static func normalized(_ path: String) -> String {
         let p = path.isEmpty ? "/" : path.lowercased()
@@ -84,6 +99,11 @@ struct PlatformRules: Codable {
 
     func redirect(for path: String) -> String? {
         redirects[Self.normalized(path)]
+    }
+
+    /// Opent de site dit pad zelf, met een onzichtbaar raster?
+    func opensInPlace(path: String) -> Bool {
+        searchInPlace?.path == Self.normalized(path)
     }
 
     func isBlocked(path: String) -> Bool {
@@ -159,7 +179,8 @@ extension PlatformRules {
                              textRules: texts,
                              feedFilter: feed,
                              videoGuard: guardConfig,
-                             followGate: followGate)
+                             followGate: followGate,
+                             searchInPlace: s.blockExplore ? searchInPlace : nil)
     }
 }
 
