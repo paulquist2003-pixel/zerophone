@@ -48,6 +48,25 @@ final class SmokeTests: XCTestCase {
         shot("4-na-achtergrond")
     }
 
+    /// Tikt op het vergrootglas van de echte site (niet ingelogd) en leest daarna af hoe lang de
+    /// start duurde en hoe vaak de hele pagina laadde. Geen oordeel over de site zelf: dat kan
+    /// per dag verschillen. De schermafdrukken zijn het resultaat.
+    func testZoekenEnSnelheid() {
+        let app = launch(onboarded: true)
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 30))
+        sleep(12)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.675, dy: 0.88)).tap()
+        sleep(1)
+        shot("8-zoeken-na-1s")
+        sleep(6)
+        shot("9-zoeken-na-7s")
+        app.tabBars.buttons["Zerophone"].tap()
+        let row = app.staticTexts["Hele pagina geladen vandaag"]
+        for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }
+        shot("9b-snelheid")
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
     func testZerophoneTabEnInstellingen() {
         let app = launch(onboarded: true)
         let tab = app.tabBars.buttons["Zerophone"]
