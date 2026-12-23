@@ -44,7 +44,7 @@ gecontroleerd; `window.__SV_state().feedFilter` toont `ended` en `spacer`.
 
 `facebook.com` mag alleen voor inlogpaden in de app openen (`hostPathAllow`); andere
 Facebook-pagina's gaan naar Safari. Laadt de eerste pagina niet, dan toont de app een foutscherm
-met "Opnieuw". Bij de eerste start toont de app een uitleg in vier pagina's.
+met "Opnieuw". Bij de eerste start toont de app een uitleg in vijf pagina's.
 
 **Link openen:** kopieer een Instagram-link uit een andere app en plak hem in de tab Zerophone.
 Hij opent dan met het filter erop in plaats van in Safari.
