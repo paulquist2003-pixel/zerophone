@@ -414,7 +414,8 @@
     if (gate.path !== raw) { gate.path = raw; gate.since = Date.now(); }
 
     var rel = relationState();
-    showGateCard(rel === 'stranger');
+    // Alleen op profielen: een losse post of gedeelde reel is zelf wel te zien.
+    showGateCard(rel === 'stranger' && !/\/(p|reel|tv)\//.test(p));
     if (rel === 'stranger') {
       setLock(raw);
     } else if (rel === 'followed' || rel === 'self') {
