@@ -89,6 +89,11 @@ Terminal op je Mac.
    hebt goedgekeurd (Actions > de run > Review deployments). Zet daarna onder Settings >
    Environments > apple het vinkje **Allow administrators to bypass** uit.
 
+   **Staan de secrets nog los in de repo?** Dan blijven alle workflows gewoon werken tot je het script
+   draait: een job met `environment: apple` kan ook bij repo-secrets, en GitHub maakt de omgeving
+   zonder regels aan als die nog niet bestaat. Pas na het script gelden de goedkeuring en "alleen
+   `main`". Een build vanaf een andere branch moet dus voor het script.
+
    Dit zijn de secrets:
 
 | Secret | Waarde |
