@@ -60,6 +60,11 @@ final class SmokeTests: XCTestCase {
         shot("8-zoeken-na-1s")
         sleep(6)
         shot("9-zoeken-na-7s")
+        sleep(18)
+        shot("9a-zoeken-na-25s")
+        let web = app.webViews.firstMatch
+        NSLog("METING zoeken na 25 s: %d zoekvelden, %d invoervelden, %d links, %d teksten",
+              web.searchFields.count, web.textFields.count, web.links.count, web.staticTexts.count)
         app.tabBars.buttons["Zerophone"].tap()
         let row = app.staticTexts["Hele pagina geladen vandaag"]
         for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }

@@ -63,7 +63,17 @@ jobs:
       # Een koude simulator is soms te traag: "Timed out waiting for AX loaded notification".
       - name: Simulator helemaal opstarten
         timeout-minutes: 10
-        run: xcrun simctl bootstatus "$UDID" -b
+        run: |
+          xcrun simctl bootstatus "$UDID" -b
+          # Direct na het opstarten indexeert en migreert de simulator nog; dan staan WebViews en
+          # tikken soms een minuut stil. Wachten tot de Mac tot rust komt, hooguit 4 minuten.
+          CORES=$(sysctl -n hw.ncpu)
+          for _ in $(seq 24); do
+            LOAD=$(sysctl -n vm.loadavg | awk '{print int($2)}')
+            echo "OPWARMEN belasting $LOAD op $CORES kernen"
+            [ "$LOAD" -lt "$CORES" ] && break
+            sleep 10
+          done
 
       - name: Tests
         timeout-minutes: 20
@@ -73,7 +83,7 @@ jobs:
             -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
             -resultBundlePath "$RUNNER_TEMP/uit.xcresult" -parallel-testing-enabled NO \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 180 2>&1 \
-            | grep --line-buffered -E "error:|Test Case|Test Suite|Executed|OPWARMEN|failed|\*\* "
+            | grep --line-buffered -E "error:|Test Case|Test Suite|Executed|OPWARMEN|METING|failed|\*\* "
 
       - name: Schermafdrukken uitpakken
         if: always()
