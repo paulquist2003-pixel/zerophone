@@ -2,19 +2,33 @@ import SwiftUI
 
 @main
 struct ZerophoneApp: App {
+    @State private var windowReady = false
+
     init() {
         SpeedStore.launchedAt = Date()
-        // Eerst wat in de wacht stond toepassen, dan meteen beginnen met laden: zo hoeft de
-        // pagina niet direct na de start nog eens te herladen, en loopt het laden al terwijl
-        // SwiftUI het eerste scherm opbouwt.
+        // Wat in de wacht stond toepassen, zodat de pagina niet direct na de start nog eens laadt.
         ZerophoneSettings.shared.applyDue()
-        WebViewStore.instagram.loadIfNeeded()
+        // Hier NOOIT de webview maken (WebViewStore.instagram): dit draait voordat UIApplication
+        // bestaat. De aanraakverwerking van zo'n te vroeg gemaakte webview is dan niet bij UIKit
+        // bekend en de app crasht bij de eerste tik (-[UIGestureRecognizer _delayTouch:forEvent:],
+        // build 10 op iOS 27).
     }
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .task { await RulesStore.shared.refresh() }
+            Group {
+                if windowReady {
+                    ContentView()
+                        .task { await RulesStore.shared.refresh() }
+                } else {
+                    Color(.systemBackground)   // één beeldje, tot het venster er staat
+                }
+            }
+            .onAppear {
+                guard !windowReady else { return }
+                WebViewStore.instagram.loadIfNeeded()   // nu pas maken, en meteen laden
+                windowReady = true
+            }
         }
     }
 }

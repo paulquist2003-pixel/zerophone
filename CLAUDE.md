@@ -48,6 +48,8 @@ Communiceer in het Nederlands, direct en zonder em-dashes.
   interne API, geen wachtwoorden opslaan, geen gegevens naar eigen servers, geen downloads.
 
 ## Niet doen
+- Nooit een `WKWebView` maken vóór het eerste venster (dus niet in `ZerophoneApp.init` of via
+  `WebViewStore.instagram` daar): de app crasht dan bij de eerste tik (build 10, iOS 27).
 - Geen wachtwoorden, sleutels of tokens in code, documenten of formulieren.
 - Niet inloggen bij App Store Connect; gebruik de API-workflows (`status.yml`, `tester.yml`).
 - `isInspectable` staat alleen aan in Debug en in TestFlight-builds met de invoer
