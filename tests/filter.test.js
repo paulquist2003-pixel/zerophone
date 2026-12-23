@@ -54,7 +54,8 @@ function makeEnv({ platform = 'instagram', url, html = '', lockZoom = true, head
       const r = rect || el.getBoundingClientRect();
       ios[0].cb([{ target: el, isIntersecting: visible, intersectionRatio: visible ? ratio : 0, boundingClientRect: r }]);
     },
-    go(p) { w.history.pushState({}, '', p); },
+    // Zoals in de app: de site wisselt de URL, Swift ziet dat en roept __SV_route aan.
+    go(p) { w.history.pushState({}, '', p); w.__SV_route(); },
     close() { w.close(); },
   };
 }
@@ -186,10 +187,13 @@ async function testFollowGate() {
   await sleep(350);
   let css = lockText(env);
   check('Volgen-knop: sv-lock gevuld', /display:none!important/.test(css) && /a\[href\*='\/p\/'\]/.test(css), css);
-  check('Volgen-knop: notice met de melding', env.byType('notice').length === 1 && env.byType('notice')[0].code === 'followGate' && !('text' in env.byType('notice')[0]), env.messages);
+  const card = () => env.d.getElementById('sv-gate-card');
+  check('Volgen-knop: blijvende uitlegkaart', !!card() && card().textContent === RULES.platforms.instagram.followGate.message);
   check('state: relation stranger en gateLocked gezet', env.w.__SV_state().relation === 'stranger' && env.w.__SV_state().gateLocked === '/alice/', env.w.__SV_state());
   await sleep(200);
-  check('notice wordt niet herhaald voor dezelfde pagina', env.byType('notice').length === 1, env.byType('notice').length);
+  check('uitlegkaart staat er maar één keer', env.d.querySelectorAll('#sv-gate-card').length === 1);
+  env.go('/direct/inbox/');
+  check('uitlegkaart weg op een andere pagina', !card());
   // Echt effect: de selectors raken de postlinks
   const sel = css.slice(0, css.lastIndexOf('{'));
   check('verbergselectors raken postlinks en stories', env.d.querySelectorAll(sel).length === 3, env.d.querySelectorAll(sel).length);
@@ -205,7 +209,7 @@ async function testFollowGate() {
   env = gateEnv('/carol/', '<header><button>Volgend</button></header>' + posts);
   await sleep(350);
   check('Volgend: sv-lock leeg', lockText(env) === '', lockText(env));
-  check('Volgend: geen notice', env.byType('notice').length === 0);
+  check('Volgend: geen uitlegkaart', !env.d.getElementById('sv-gate-card'));
   check('state: relation followed', env.w.__SV_state().relation === 'followed');
   env.close();
 
@@ -255,7 +259,7 @@ async function testFollowGate() {
   for (const p of ['/direct/inbox/', '/explore/search/', '/stories/alice/123/', '/accounts/edit/']) {
     env = gateEnv(p, '<button>Volgen</button>' + posts);
     await sleep(300);
-    check(`vrijgesteld ${p}: sv-lock leeg, geen notice`, lockText(env) === '' && env.byType('notice').length === 0, { css: lockText(env), msgs: env.messages });
+    check(`vrijgesteld ${p}: sv-lock leeg, geen kaart`, lockText(env) === '' && !env.d.getElementById('sv-gate-card'), { css: lockText(env), msgs: env.messages });
     env.close();
   }
 
@@ -716,7 +720,7 @@ async function testRulesContract() {
   const vgKeys = ['pagePatterns', 'overlayPathPrefixes', 'exemptPathPrefixes'];
   const fgRequired = ['pathPatterns', 'exemptPathPrefixes', 'followTexts', 'followedTexts', 'hidePostLinks', 'hideAlways', 'message'];
   const fgOptional = ['selfSelector'];
-  check('versie is 4', RULES.version === 4, RULES.version);
+  check('versie is 5', RULES.version === 5, RULES.version);
   for (const [name, p] of Object.entries(RULES.platforms)) {
     const missing = platformRequired.filter((k) => !(k in p));
     check(`${name}: alle verplichte sleutels aanwezig`, missing.length === 0, missing);
@@ -962,18 +966,40 @@ async function testReady() {
   env3.close();
 }
 
+async function testHealth() {
+  console.log('\n[zelfcontrole en tik]');
+  const mk = (url, html) => makeEnv({ url: 'https://www.instagram.com' + url, html });
+  const feedOk = mk('/', '<main><article><p>post</p></article></main>');
+  const feedBad = mk('/', '<main><section>andere opbouw</section></main>');
+  const out = mk('/', '<main><a href="/accounts/login/">Log in</a></main>');
+  const profOk = mk('/alice/', '<main><button>Volgend</button></main>');
+  const profBad = mk('/geheimenaam/', '<main><button>Abonnieren</button></main>');
+  const moved = mk('/alice/', '<main></main>');
+  await sleep(300);
+  moved.go('/direct/inbox/');
+  await sleep(6100);
+  const h = (e) => e.byType('health');
+  check('feed met posts: herkend', h(feedOk).length === 1 && h(feedOk)[0].area === 'feed' && h(feedOk)[0].ok === true, h(feedOk));
+  check('feed zonder herkende posts: niet herkend', h(feedBad).length === 1 && h(feedBad)[0].ok === false, h(feedBad));
+  check('uitgelogd: geen oordeel', h(out).length === 0, h(out));
+  check('profiel met bekende knop: herkend', h(profOk).length === 1 && h(profOk)[0].area === 'profile' && h(profOk)[0].ok === true, h(profOk));
+  check('profiel met onbekende knop: niet herkend', h(profBad).length === 1 && h(profBad)[0].ok === false, h(profBad));
+  check('intussen doorgeklikt: geen oordeel', h(moved).length === 0, h(moved));
+  check('oordeel bevat geen naam of pad', !/geheimenaam/.test(JSON.stringify(h(profBad))));
+  const diag = JSON.stringify(profBad.w.__SV_diagnose());
+  check('controle bevat geen naam of knoptekst', !/geheimenaam|Abonnieren/.test(diag) && /"relatie":"unknown"/.test(diag), diag);
+  profOk.d.querySelector('button').dispatchEvent(new profOk.w.MouseEvent('click', { bubbles: true }));
+  check('nagemaakte klik van de pagina telt niet als tik', profOk.byType('tap').length === 0);
+  [feedOk, feedBad, out, profOk, profBad, moved].forEach((e) => e.close());
+}
+
+const TESTS = { testHealth, testReady, testRulesContract, testFeedEnd, testRestrictedHost, testClassify, testTextRules, testFeedFilter, testZoomLock, testFollowGate, testVideoGuard, testProtection };
+
+// Alles, of alleen de genoemde onderdelen: ONLY=testHealth,testReady npm test
+const only = (process.env.ONLY || '').split(',').filter(Boolean);
 (async () => {
-  await testReady();
-  await testRulesContract();
-  await testFeedEnd();
-  await testRestrictedHost();
-  await testClassify();
-  await testTextRules();
-  await testFeedFilter();
-  await testZoomLock();
-  await testFollowGate();
-  await testVideoGuard();
-  await testProtection();
+  for (const name of only) if (!TESTS[name]) throw new Error('Onbekend onderdeel: ' + name);
+  for (const name of only.length ? only : Object.keys(TESTS)) await TESTS[name]();
   console.log(`\n${passed} geslaagd, ${failures.length} mislukt`);
   if (failures.length) { console.log('Mislukt:\n - ' + failures.join('\n - ')); process.exit(1); }
   process.exit(0);

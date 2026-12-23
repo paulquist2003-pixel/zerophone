@@ -13,13 +13,16 @@ on:
         type: boolean
         default: false
 
+permissions:
+  contents: read
+
 jobs:
   testflight:
     runs-on: macos-26
     env:
       BUNDLE_ID: nl.paulquist.zerophone
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Xcode-versie tonen
         run: xcodebuild -version && xcrun --sdk iphoneos --show-sdk-version
@@ -42,8 +45,7 @@ jobs:
 
       - name: XcodeGen installeren en project genereren
         run: |
-          brew install xcodegen
-          xcodegen
+          .github/scripts/xcodegen.sh
 
       - name: Certificaat en profiel installeren
         env:

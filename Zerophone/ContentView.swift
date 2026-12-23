@@ -8,15 +8,20 @@ struct ContentView: View {
     @ObservedObject private var instagram = WebViewStore.instagram
     @ObservedObject private var rulesStore = RulesStore.shared
     @ObservedObject private var settings = ZerophoneSettings.shared
+    @ObservedObject private var health = HealthStore.shared
     @Environment(\.scenePhase) private var scenePhase
+    @State private var tab = AppTab.instagram
     @State private var showOnboarding = !UserDefaults.standard.bool(forKey: "zerophone.onboardingDone")
 
     var body: some View {
-        TabView {
+        TabView(selection: tabSelection) {
             PlatformScreen(store: instagram)
                 .tabItem { Label(Platform.instagram.displayName, systemImage: Platform.instagram.systemImage) }
-            ZerophoneTab()
+                .tag(AppTab.instagram)
+            ZerophoneTab(showInstagram: { tab = .instagram })
                 .tabItem { Label("Zerophone", systemImage: "circle.slash") }
+                .badge(health.anyBroken ? Text("!") : nil)
+                .tag(AppTab.zerophone)
         }
         .onReceive(rulesStore.$rules.dropFirst()) { rules in   // de eerste keer doet de store het zelf
             instagram.installScripts(rules)
@@ -39,6 +44,18 @@ struct ContentView: View {
                 showOnboarding = false
             }
         }
+    }
+}
+
+enum AppTab: Hashable { case instagram, zerophone }
+
+extension ContentView {
+    /// Nog eens op de open tab tikken roept de setter aan met dezelfde waarde: dan naar boven.
+    private var tabSelection: Binding<AppTab> {
+        Binding(get: { tab }, set: { new in
+            if new == tab && new == .instagram { instagram.scrollToTop() }
+            tab = new
+        })
     }
 }
 

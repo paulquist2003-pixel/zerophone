@@ -187,11 +187,20 @@ final class ZerophoneSettings: ObservableObject {
     @Published private(set) var revision = 0
     @Published private(set) var state: StoredState
 
+    private let persists: Bool
+
     private init() {
         var loaded = StoredState.load()
         _ = Self.applyDue(to: &loaded, now: Date().timeIntervalSince1970)
         state = loaded
+        persists = true
         loaded.save()
+    }
+
+    /// Voor tests: begint met deze stand en slaat niets op.
+    init(testState: StoredState) {
+        state = testState
+        persists = false
     }
 
     var current: SectionSettings {
@@ -346,7 +355,7 @@ final class ZerophoneSettings: ObservableObject {
     private func store(_ next: StoredState, filterChanged: Bool) {
         guard next != state else { return }
         state = next
-        next.save()
+        if persists { next.save() }
         if filterChanged { revision += 1 }
     }
 }

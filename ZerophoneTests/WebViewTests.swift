@@ -1,0 +1,109 @@
+import WebKit
+import XCTest
+@testable import Zerophone
+
+/// Draait filter.js in een echte WKWebView, op eigen HTML met instagram.com als adres.
+/// Bewijst dat het filter in WebKit werkt, niet dat het de echte pagina's van Instagram herkent.
+@MainActor
+final class WebViewTests: XCTestCase {
+    private var store: WebViewStore!
+    private var window: UIWindow!
+    private var opened: [URL] = []
+
+    override func setUp() async throws {
+        opened = []
+        store = WebViewStore(platform: .instagram)
+        store.openOutside = { [weak self] in self?.opened.append($0) }
+        window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = UIViewController()
+        window.rootViewController?.view.addSubview(store.webView)
+        store.webView.frame = window.bounds
+        window.isHidden = false
+    }
+
+    override func tearDown() async throws {
+        window.isHidden = true
+        window = nil
+        store = nil
+    }
+
+    private func load(_ path: String, _ body: String) {
+        store.webView.loadHTMLString("<!doctype html><html><head></head><body>\(body)</body></html>",
+                                     baseURL: URL(string: "https://www.instagram.com" + path)!)
+    }
+
+    private func js(_ script: String, _ world: WKContentWorld = .page) async -> Any? {
+        try? await store.webView.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: world)
+    }
+
+    private func wait(_ what: String, seconds: Double = 10, _ test: () async -> Bool) async {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end {
+            if await test() { return }
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
+        XCTFail("Niet gebeurd: \(what)")
+    }
+
+    private let feed = """
+    <main><article id="a"><button>Volgend</button><p>vriend</p></article>
+    <article id="b"><button>Volgen</button><p>onbekende</p></article></main>
+    """
+
+    func testFeedfilterEnKlaarSignaal() async {
+        load("/", feed)
+        await wait("voorgestelde post verborgen") {
+            await self.js("return getComputedStyle(document.getElementById('b')).display") as? String == "none"
+        }
+        let friend = await js("return getComputedStyle(document.getElementById('a')).display") as? String
+        XCTAssertEqual(friend, "block")
+        await wait("klaar-signaal") { self.store.isReady }
+    }
+
+    func testSiteZietHetFilterNiet() async {
+        load("/", feed)
+        await wait("filter actief") { await self.js("return typeof window.__SV_state", WebViewStore.filterWorld) as? String == "function" }
+        let page = await js("return [typeof window.__SV_CONFIG, typeof window.__SV_state, typeof (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.sv)].join()") as? String
+        XCTAssertEqual(page, "undefined,undefined,undefined")
+    }
+
+    func testVolgpoortNaPushStateVanDeSite() async {
+        load("/", feed)
+        await wait("klaar") { self.store.isReady }
+        _ = await js("history.pushState({}, '', '/vreemde/'); document.body.innerHTML = '<main><button>Volgen</button><a id=\"p\" href=\"/p/X/\">post</a></main>'; return 1")
+        await wait("post afgeschermd met uitleg") {
+            await self.js("return getComputedStyle(document.getElementById('p')).display + !!document.getElementById('sv-gate-card')") as? String == "nonetrue"
+        }
+        _ = await js("history.pushState({}, '', '/direct/inbox/'); return 1")
+        await wait("poort open zonder dat de DOM verandert") {
+            await self.js("return getComputedStyle(document.getElementById('p')).display + !!document.getElementById('sv-gate-card')") as? String == "inlinefalse"
+        }
+    }
+
+    func testReelsViaPushStateGaatTerug() async {
+        load("/", feed)
+        await wait("klaar") { self.store.isReady }
+        _ = await js("history.pushState({}, '', '/reels/'); return 1")
+        await wait("melding en terug") {
+            self.store.bannerText != nil && self.store.webView.url?.path == "/"
+        }
+    }
+
+    func testPaginaOpentSafariNietUitZichzelf() async {
+        load("/", feed)
+        await wait("klaar") { self.store.isReady }
+        _ = await js("location.href = 'https://example.com/'; return 1")
+        try? await Task.sleep(nanoseconds: 1_500_000_000)
+        XCTAssertEqual(opened, [])
+        XCTAssertEqual(store.webView.url?.host, "www.instagram.com")
+    }
+
+    func testDiagnose() async {
+        load("/", feed)
+        await wait("klaar") { self.store.isReady }
+        let text = await store.diagnosis()
+        XCTAssertTrue(text.contains("pagina: feed"), text)
+        XCTAssertTrue(text.contains("posts: 2"), text)
+        XCTAssertFalse(text.contains("vriend"), text)
+    }
+}

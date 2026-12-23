@@ -222,3 +222,81 @@ final class SpeedStore: ObservableObject {
         StatsStore.dayString(Calendar.current.date(byAdding: .day, value: -14, to: now) ?? now)
     }
 }
+
+/// De onderdelen van Instagram die het filter moet kunnen herkennen.
+enum HealthArea: String, CaseIterable {
+    case feed, profile
+
+    var label: String {
+        switch self {
+        case .feed: return "Hoofdfeed"
+        case .profile: return "Profielen en posts"
+        }
+    }
+}
+
+enum HealthState: Equatable {
+    case unknown, working, broken
+
+    var label: String {
+        switch self {
+        case .unknown: return "nog niet gecontroleerd"
+        case .working: return "werkt"
+        case .broken: return "herkent niets meer"
+        }
+    }
+}
+
+/// Zelfcontrole van het filter. Verandert Instagram zijn pagina's, dan laat het filter stil alles
+/// door; hier wordt dat zichtbaar. Onthoudt per onderdeel alleen of het de laatste keren lukte.
+/// Alles blijft op het toestel (UserDefaults).
+@MainActor
+final class HealthStore: ObservableObject {
+    static let shared = HealthStore()
+
+    /// Zoveel keer achter elkaar niets herkend: het filter is stuk. Eén keer kan een foutpagina zijn.
+    static let brokenAfter = 3
+
+    @Published private(set) var recent: [String: [Bool]]
+    private let defaults: UserDefaults
+    private static let key = "zerophone.health.recent"
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        recent = defaults.dictionary(forKey: Self.key) as? [String: [Bool]] ?? [:]
+    }
+
+    func record(_ area: HealthArea, ok: Bool) {
+        recent[area.rawValue] = Array(((recent[area.rawValue] ?? []) + [ok]).suffix(10))
+        defaults.set(recent, forKey: Self.key)
+    }
+
+    func state(_ area: HealthArea) -> HealthState {
+        let results = recent[area.rawValue] ?? []
+        guard !results.isEmpty else { return .unknown }
+        let last = results.suffix(Self.brokenAfter)
+        if last.count == Self.brokenAfter && !last.contains(true) { return .broken }
+        return results.contains(true) ? .working : .unknown
+    }
+
+    var anyBroken: Bool { HealthArea.allCases.contains { state($0) == .broken } }
+
+    /// Tekst voor "Deel controle": versie, toestel en aantallen. Geen namen of inhoud.
+    func report(page: String) -> String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        let areas = HealthArea.allCases.map { area in
+            let results = (recent[area.rawValue] ?? []).map { $0 ? "ja" : "nee" }.joined(separator: " ")
+            return "\(area.label): \(state(area).label) [\(results)]"
+        }
+        let speed = SpeedStore.shared
+        let start = speed.medianStartSeconds.map { String(format: "%.1f s", $0) } ?? "geen"
+        return (["Zerophone \(version) (\(build)), iOS \(ProcessInfo.processInfo.operatingSystemVersion.majorVersion).\(ProcessInfo.processInfo.operatingSystemVersion.minorVersion)"]
+            + areas
+            + ["Start (mediaan): \(start)",
+               "Hele pagina geladen vandaag: \(speed.fullLoadsToday())",
+               "Herstart vandaag: \(speed.restartsToday())",
+               "", "Laatste pagina", page]).joined(separator: "\n")
+    }
+}

@@ -1,0 +1,68 @@
+# App-tests: start Zerophone op een iPhone-simulator, tikt erin, draait de Swift-tests en
+# filter.js in een echte WKWebView, en bewaart schermafdrukken (niet ingelogd) als artifact.
+# Draait bij elke push die de app raakt. Vangt crashes zoals die van build 10 voor TestFlight.
+name: App-tests
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "Zerophone/**"
+      - "ZerophoneTests/**"
+      - "ZerophoneUITests/**"
+      - "project.yml"
+      - ".github/scripts/xcodegen.sh"
+      - ".github/workflows/apptest.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: XcodeGen installeren en project genereren
+        run: .github/scripts/xcodegen.sh
+
+      - name: Simulator kiezen
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available | grep -E "iOS|iPhone" || true
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          best = None
+          for runtime, devices in json.load(sys.stdin)["devices"].items():
+              m = re.search(r"iOS-(\d+)-(\d+)", runtime)
+              if not m: continue
+              for d in devices:
+                  if d["name"].startswith("iPhone"):
+                      key = (int(m[1]), int(m[2]))
+                      if best is None or key > best[0]: best = (key, d["udid"], d["name"])
+          print(best[1]); print("Gekozen:", best[2], "iOS", best[0], file=sys.stderr)')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+
+      - name: Tests
+        run: |
+          set -o pipefail
+          xcodebuild test -project Zerophone.xcodeproj -scheme Zerophone \
+            -destination "id=$UDID" -resultBundlePath "$RUNNER_TEMP/uit.xcresult" \
+            -parallel-testing-enabled NO 2>&1 \
+            | grep -vE "^(    (cd|export|/|builtin)|$)" \
+            | grep -E "error:|warning: .*Zerophone|Test Case|Test Suite|Executed|failed|\*\* " || exit "${PIPESTATUS[0]}"
+
+      - name: Schermafdrukken uitpakken
+        if: always()
+        run: |
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/uit.xcresult" \
+            --output-path "$RUNNER_TEMP/schermen" || true
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: schermafdrukken
+          path: ${{ runner.temp }}/schermen
+          retention-days: 14

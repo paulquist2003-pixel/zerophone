@@ -4,16 +4,46 @@ import Charts
 /// De tab van Zerophone zelf: wat er is tegengehouden, de instellingen (achter de pincode)
 /// en de uitleg om terug te lezen.
 struct ZerophoneTab: View {
+    /// Een geplakte link is geopend: ga naar de tab Instagram.
+    var showInstagram: () -> Void = {}
     @ObservedObject private var stats = StatsStore.shared
     @ObservedObject private var usage = UsageStore.shared
     @ObservedObject private var settings = ZerophoneSettings.shared
     @ObservedObject private var speed = SpeedStore.shared
+    @ObservedObject private var health = HealthStore.shared
     @State private var showSettings = false
+    @State private var pasteFailed = false
+    @State private var report = ""
     private let feedbackURL = URL(string: "mailto:paulquist2003@gmail.com?subject=Zerophone%20feedback")!
 
     var body: some View {
         NavigationStack {
             List {
+                if health.anyBroken {
+                    Section {
+                        Label("Het filter herkent Instagram niet goed meer. Waarschijnlijk is de site veranderd en komen er dingen door. Deel de controle onderaan bij Filtercontrole.",
+                              systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                    }
+                }
+
+                Section {
+                    PasteButton(payloadType: String.self) { texts in
+                        let opened = texts.contains { WebViewStore.instagram.openPasted($0) }
+                        pasteFailed = !opened
+                        if opened { showInstagram() }
+                    }
+                    if pasteFailed {
+                        Text("Dat is geen Instagram-link.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("Link openen")
+                } footer: {
+                    Text("Kreeg je een Instagram-link in een andere app? Kopieer hem en plak hem hier. Dan opent hij met het filter erop, niet in Safari.")
+                }
+
                 Section("Tegengehouden") {
                     StatRow(title: "Vandaag", value: "\(stats.today)")
                     StatRow(title: "Laatste 7 dagen", value: "\(stats.weekTotal)")
@@ -56,6 +86,18 @@ struct ZerophoneTab: View {
                 }
 
                 Section {
+                    ForEach(HealthArea.allCases, id: \.self) { area in
+                        StatRow(title: area.label, value: health.state(area).label)
+                    }
+                    ShareLink(item: report) { Label("Deel controle", systemImage: "square.and.arrow.up") }
+                        .disabled(report.isEmpty)
+                } header: {
+                    Text("Filtercontrole")
+                } footer: {
+                    Text("Zerophone kijkt zelf of het Instagram nog herkent. In de controle staan alleen aantallen, snelheid en versies: geen namen, berichten of foto's.")
+                }
+
+                Section {
                     Button {
                         showSettings = true
                     } label: {
@@ -86,6 +128,10 @@ struct ZerophoneTab: View {
                 }
             }
             .navigationTitle("Zerophone")
+            .onAppear {
+                pasteFailed = false
+                Task { report = health.report(page: await WebViewStore.instagram.diagnosis()) }
+            }
         }
         .fullScreenCover(isPresented: $showSettings) {
             SettingsGate()

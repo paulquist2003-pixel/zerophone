@@ -36,6 +36,25 @@ targets:
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 
+  ZerophoneTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [ZerophoneTests]
+    dependencies: [{target: Zerophone}]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nl.paulquist.zerophone.tests
+        GENERATE_INFOPLIST_FILE: YES
+  ZerophoneUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [ZerophoneUITests]
+    dependencies: [{target: Zerophone}]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nl.paulquist.zerophone.uitests
+        GENERATE_INFOPLIST_FILE: YES
+
 schemes:
   Zerophone:
     build:
@@ -43,5 +62,8 @@ schemes:
         Zerophone: all
     run:
       config: Debug
+    test:
+      config: Debug
+      targets: [ZerophoneTests, ZerophoneUITests]
     archive:
       config: Release

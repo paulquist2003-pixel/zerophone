@@ -18,8 +18,19 @@ final class WebViewStore: NSObject, ObservableObject {
     /// klaar-signaal uit filter.js niet komt.
     static let readyFallbackSeconds: Double = 8
 
+    /// Eigen JavaScript-wereld voor filter.js: zelfde DOM, maar de scripts van de site zien het
+    /// filter niet en kunnen geen berichten aan de app sturen.
+    static let filterWorld = WKContentWorld.world(name: "zerophone")
+
+    /// Zo lang na een tik mag een pagina Safari, Mail of Telefoon openen. Ruim genoeg voor de
+    /// tussenpagina van Instagram (l.instagram.com) bij een link in een bericht.
+    static let tapWindow: TimeInterval = 15
+
     let platform: Platform
     let webView: WKWebView
+    /// Opent een link buiten de app. Vervangbaar in tests.
+    var openOutside: (URL) -> Void = { UIApplication.shared.open($0) }
+    private var lastTapAt = Date.distantPast
 
     /// Startpagina; met "Alleen berichten" is dat de inbox.
     var startURL: URL {
@@ -101,7 +112,8 @@ final class WebViewStore: NSObject, ObservableObject {
 
         webView.navigationDelegate = self
         webView.uiDelegate = self
-        webView.configuration.userContentController.add(WeakScriptMessageHandler(self), name: "sv")
+        webView.configuration.userContentController.add(
+            WeakScriptMessageHandler(self), contentWorld: Self.filterWorld, name: "sv")
 
         // Elke routewissel die de pagina zelf niet meldt (bijv. een link of terugswipen)
         // komt hier alsnog langs de routelogica.
@@ -229,7 +241,8 @@ final class WebViewStore: NSObject, ObservableObject {
         let env = "window.__SV_ENV = {\"lockZoom\":\(platform.locksZoom)};\n"
         let source = "window.__SV_CONFIG = \(configJSON);\n" + env + js
         controller.addUserScript(
-            WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+            WKUserScript(source: source, injectionTime: .atDocumentStart,
+                         forMainFrameOnly: true, in: Self.filterWorld)
         )
     }
 
@@ -255,6 +268,70 @@ final class WebViewStore: NSObject, ObservableObject {
             return
         }
         handleRoute(url.path)
+        // filter.js ziet pushState van de site niet zelf (eigen JavaScript-wereld).
+        webView.evaluateJavaScript("window.__SV_route && window.__SV_route(); null", in: nil, in: Self.filterWorld)
+    }
+
+    // MARK: - Link plakken, naar boven, controle
+
+    /// Opent een geplakte Instagram-link (bijv. uit WhatsApp) in Zerophone, langs dezelfde regels
+    /// als elke andere pagina. Geeft false terug als het geen Instagram-link is.
+    func openPasted(_ text: String) -> Bool {
+        guard let url = Self.instagramLink(in: text) else { return false }
+        didLoad = true
+        webView.load(URLRequest(url: url))
+        return true
+    }
+
+    /// De eerste link naar instagram.com in een stuk tekst.
+    static func instagramLink(in text: String) -> URL? {
+        for word in text.components(separatedBy: .whitespacesAndNewlines) {
+            let lower = word.lowercased()
+            let candidate = lower.hasPrefix("instagram.com/") || lower.hasPrefix("www.instagram.com/")
+                ? "https://" + word : word
+            guard var parts = URLComponents(string: candidate),
+                  let scheme = parts.scheme?.lowercased(), scheme == "https" || scheme == "http",
+                  let host = parts.host?.lowercased(),
+                  host == "instagram.com" || host.hasSuffix(".instagram.com"),
+                  parts.user == nil else { continue }
+            parts.scheme = "https"
+            if let url = parts.url { return url }
+        }
+        return nil
+    }
+
+    /// Nog eens op de tab tikken: naar boven, zoals in andere apps.
+    func scrollToTop() {
+        let scroll = webView.scrollView
+        let top = -scroll.adjustedContentInset.top
+        guard scroll.isScrollEnabled, scroll.contentOffset.y > top + 1 else { return }
+        scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: top), animated: true)
+    }
+
+    /// Wat het filter nu op de pagina herkent: alleen aantallen en vaste woorden.
+    func diagnosis() async -> String {
+        let js = "return window.__SV_diagnose ? JSON.stringify(window.__SV_diagnose()) : ''"
+        let value = try? await webView.callAsyncJavaScript(js, arguments: [:], in: nil, contentWorld: Self.filterWorld)
+        guard let text = value as? String, let data = text.data(using: .utf8),
+              let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return "geen pagina geladen"
+        }
+        return dict.sorted { $0.key < $1.key }
+            .map { key, value in
+                if let number = value as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() {
+                    return "\(key): \(number.boolValue ? "ja" : "nee")"
+                }
+                return "\(key): \(value)"
+            }
+            .joined(separator: "\n")
+    }
+
+    /// Alleen na een tik van de gebruiker: een pagina mag niet uit zichzelf Safari of een andere
+    /// app openen. Links in berichten lopen via een tussenpagina, vandaar de tijd na de tik.
+    private func openAfterTap(_ url: URL, _ action: WKNavigationAction) {
+        guard action.navigationType == .linkActivated
+                || Date().timeIntervalSince(lastTapAt) < Self.tapWindow else { return }
+        openOutside(url)
     }
 
     func handleRoute(_ path: String) {
@@ -360,7 +437,8 @@ final class WebViewStore: NSObject, ObservableObject {
 extension WebViewStore: WKScriptMessageHandler {
     func userContentController(_ userContentController: WKUserContentController,
                                didReceive message: WKScriptMessage) {
-        guard let body = message.body as? [String: Any],
+        guard message.frameInfo.isMainFrame,
+              let body = message.body as? [String: Any],
               let type = body["type"] as? String else { return }
 
         switch type {
@@ -377,10 +455,12 @@ extension WebViewStore: WKScriptMessageHandler {
                 StatsStore.shared.record(.swipe)
                 showBanner(Self.swipeBlockedText)
             }
-        case "notice":
-            // De pagina stuurt alleen een code; de tekst komt uit de regels, niet uit de pagina.
-            if (body["code"] as? String) == "followGate", let text = currentRules?.followGate?.message {
-                showBanner(text)
+        case "tap":
+            lastTapAt = Date()
+        case "health":
+            if let area = (body["area"] as? String).flatMap(HealthArea.init(rawValue:)),
+               let ok = body["ok"] as? Bool {
+                HealthStore.shared.record(area, ok: ok)
             }
         case "feedEnd":
             StatsStore.shared.record(.feedEnd)
@@ -405,7 +485,7 @@ extension WebViewStore: WKNavigationDelegate {
         // instagram://, snapchat://, itms-apps:// zouden je terugsturen naar de echte app.
         guard scheme == "https" || scheme == "http" else {
             if ["mailto", "tel", "sms"].contains(scheme) {
-                _ = await UIApplication.shared.open(url)
+                openAfterTap(url, navigationAction)
             } else if navigationAction.navigationType == .linkActivated {
                 // Alleen bij een tik: anders voelt de knop kapot. Pogingen van de pagina zelf blijven stil.
                 showBanner("De \(platform.displayName)-app openen staat uit")
@@ -418,13 +498,13 @@ extension WebViewStore: WKNavigationDelegate {
         guard isMainFrame, let rules = currentRules else { return .allow }
 
         if !rules.isAllowedHost(url.host) {
-            _ = await UIApplication.shared.open(url)   // externe links naar Safari
+            openAfterTap(url, navigationAction)   // externe links naar Safari
             return .cancel
         }
 
         // facebook.com mag alleen voor inloggen; de rest (video's, feed) hoort niet in Zerophone.
         if !rules.isAllowedPath(host: url.host, path: url.path) {
-            _ = await UIApplication.shared.open(url)
+            openAfterTap(url, navigationAction)
             return .cancel
         }
 

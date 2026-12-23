@@ -49,7 +49,7 @@ struct FollowGate: Codable, Hashable {
     let selfSelector: String?
     let hidePostLinks: [String]
     let hideAlways: [String]
-    /// Melding die getoond wordt bij een account dat je niet volgt.
+    /// Uitleg die op de pagina blijft staan bij een account dat je niet volgt.
     let message: String
 }
 

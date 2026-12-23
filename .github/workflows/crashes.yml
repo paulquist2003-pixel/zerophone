@@ -1,19 +1,27 @@
 # Haalt crashmeldingen van TestFlight op (wat testers na een crash via TestFlight delen),
-# met het crashlog. Wijzigt niets. (Start: push van dit bestand op een branch.) E-mailadressen van testers worden niet getoond.
+# met het technische deel van het crashlog. Wijzigt niets. Alleen handmatig te starten: de job
+# heeft de API-sleutel. De repo en dus dit log zijn openbaar: opmerkingen van testers, toestel-
+# gegevens en e-mailadressen worden niet getoond (opmerkingen staan in App Store Connect).
 name: Crashrapporten
 
 on:
   workflow_dispatch:
-  push:
-    branches-ignore: [main]
-    paths: ['.github/workflows/crashes.yml']
+
+permissions:
+  contents: read
 
 jobs:
   crashes:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
       - name: Python-pakketten installeren
-        run: pip install --quiet pyjwt cryptography requests
+        run: pip install --quiet --require-hashes -r .github/requirements-asc.txt
 
       - name: Crashrapporten opvragen
         env:
@@ -78,10 +86,9 @@ jobs:
               b = (s.get("relationships", {}).get("build", {}).get("data") or {}).get("id")
               print("=" * 70)
               print(f"{a.get('createdDate')}  build={builds.get(b, '?')}  "
-                    f"toestel={a.get('deviceModel')}  iOS={a.get('osVersion')}  "
-                    f"geheugen-vrij={a.get('deviceFreeMemory')}  batterij={a.get('batteryPercentage')}")
+                    f"iOS={a.get('osVersion')}")
               if a.get("comment"):
-                  print("Opmerking: " + MAIL.sub("<mail>", a["comment"]))
+                  print("Er is een opmerking van de tester (te lezen in App Store Connect).")
               log = get(f"/betaFeedbackCrashSubmissions/{s['id']}/crashLog")
               if log is None:
                   link = get(f"/betaFeedbackCrashSubmissions/{s['id']}/relationships/crashLog", tries=2)
@@ -93,4 +100,10 @@ jobs:
               print("velden crashlog: " + ", ".join(sorted(attrs)))
               text = attrs.get("logText") or ""
               text = MAIL.sub("<mail>", text)
-              print(text[:12000] if text else "(geen crashlog)")
+              # Alleen de reden en de gecrashte thread; de kop van het log bevat toestelgegevens.
+              keep = [l for l in text.splitlines()
+                      if re.match(r"(Exception|Termination|Triggered by|Application Specific)", l)]
+              m = re.search(r"(Last Exception Backtrace:.*?)(?:\n\s*\n|\Z)", text, re.S)
+              t = re.search(r"(Thread \d+[^\n]*Crashed:.*?)(?:\n\s*\n|\Z)", text, re.S)
+              parts = ["\n".join(keep)] + [x.group(1) for x in (m, t) if x]
+              print("\n\n".join(parts)[:12000] if text else "(geen crashlog)")

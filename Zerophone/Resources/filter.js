@@ -10,11 +10,22 @@
 //     4b. Afscherming: scrollslot en maskeren, zodat de volgende video niet eens in beeld komt
 //  5. Routes en klikken op geblokkeerde links doorgeven aan Swift
 //  6. Klaar-signaal: Swift houdt het eigen laadscherm vast tot de site echt iets toont
+//  7. Zelfcontrole: herkent het filter de feed en profielen nog?
+//
+// Draait in een eigen, afgeschermde JavaScript-wereld (WKContentWorld "zerophone"): dezelfde
+// DOM, maar de scripts van de site zien de variabelen hieronder niet en kunnen geen berichten
+// aan Swift sturen. Gevolg: pushState van de site is hier niet te onderscheppen; Swift ziet de
+// wissel aan webView.url en roept dan `__SV_route()` aan.
 (function () {
   'use strict';
   var cfg = window.__SV_CONFIG;
   var env = window.__SV_ENV || {};
   if (!cfg || window.__SV_ACTIVE) return;
+  // Een echte tik van de gebruiker. Swift opent Safari of Mail alleen kort na een tik, zodat een
+  // pagina dat niet uit zichzelf kan. Staat boven de hostcontrole: ook bij inloggen nodig.
+  document.addEventListener('click', function (e) {
+    if (e.isTrusted) post({ type: 'tap' });
+  }, true);
   // Op een host die alleen voor bepaalde paden mag (inloggen via facebook.com) doet het filter
   // niets: de regels zijn voor de site zelf geschreven. Swift bewaakt daar de paden.
   if (cfg.hostPathAllow) {
@@ -87,7 +98,12 @@
     // Eindkaart van de feed (zie 2c).
     '#sv-feed-end{position:fixed;left:16px;right:16px;z-index:2147483000;display:none;padding:18px 16px;border-radius:16px;' +
       'text-align:center;font:600 16px/1.35 -apple-system,system-ui,sans-serif;pointer-events:none;background:#efefef;color:#111}',
-    '@media (prefers-color-scheme:dark){#sv-feed-end{background:#262626;color:#f5f5f5}}'
+    '@media (prefers-color-scheme:dark){#sv-feed-end{background:#262626;color:#f5f5f5}}',
+    // Uitleg op een afgeschermd profiel (zie 3). Boven de onderbalk van de site.
+    '#sv-gate-card{position:fixed;left:16px;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:2147483000;' +
+      'padding:14px 16px;border-radius:16px;text-align:center;font:500 15px/1.35 -apple-system,system-ui,sans-serif;' +
+      'pointer-events:none;background:#efefef;color:#111}',
+    '@media (prefers-color-scheme:dark){#sv-gate-card{background:#262626;color:#f5f5f5}}'
   ];
   var staticCss = baseCss.concat(cfg.hideSelectors.map(function (s) {
     return s + '{display:none!important}';
@@ -340,7 +356,7 @@
   var fgRes = fg ? regexes(fg.pathPatterns) : [];
   var followSet = fg ? toSet(fg.followTexts) : {};
   var followedSet = fg ? toSet(fg.followedTexts) : {};
-  var gate = { path: null, since: 0, lockKey: null, notified: null, timer: null };
+  var gate = { path: null, since: 0, lockKey: null, card: null, timer: null };
 
   // 'stranger' (Volgen-knop), 'followed' (Volgend/Aangevraagd), 'self' (eigen profiel) of 'unknown'.
   function relationState() {
@@ -371,6 +387,20 @@
     styleEl('sv-lock').textContent = key ? lockCss(key) : '';
   }
 
+  // Blijvende uitleg zolang een profiel of post is afgeschermd; anders lijkt de pagina kapot.
+  function showGateCard(on) {
+    var c = gate.card;
+    if (!on) { if (c && c.parentNode) c.parentNode.removeChild(c); return; }
+    if (!c) {
+      c = document.createElement('div');
+      c.id = 'sv-gate-card';
+      c.setAttribute('role', 'status');
+      c.textContent = fg.message;
+      gate.card = c;
+    }
+    if (!c.isConnected) document.documentElement.appendChild(c);
+  }
+
   function updateFollowGate() {
     if (!fg) return;
     var raw = location.pathname;
@@ -378,18 +408,15 @@
     if (startsWithAny(p, fg.exemptPathPrefixes) || !matchesAny(p, fgRes)) {
       gate.path = null;
       setLock(null);
+      showGateCard(false);
       return;
     }
     if (gate.path !== raw) { gate.path = raw; gate.since = Date.now(); }
 
     var rel = relationState();
+    showGateCard(rel === 'stranger');
     if (rel === 'stranger') {
       setLock(raw);
-      if (gate.notified !== raw) {
-        gate.notified = raw;
-        // Alleen een code: de tekst kiest Swift, zodat een pagina geen eigen tekst kan tonen.
-        post({ type: 'notice', code: 'followGate' });
-      }
     } else if (rel === 'followed' || rel === 'self') {
       setLock(null);
     } else if (Date.now() - gate.since < GATE_PENDING_MS) {
@@ -793,6 +820,65 @@
 
   window.addEventListener('load', function () { setTimeout(sendReady, READY_AFTER_LOAD_MS); });
 
+  // ---------- 7. Zelfcontrole ----------
+  // Verandert Instagram zijn pagina's, dan herkent het filter posts of knoppen niet meer en laat
+  // het stil alles door. Daarom per bezochte pagina één oordeel aan Swift: herkend of niet.
+  // Er gaan alleen aantallen en vaste codes mee, nooit namen, teksten of paden.
+
+  var HEALTH_MS = 6000;
+  var health = { path: null, timer: null };
+
+  function loggedOut() {
+    return !!document.querySelector('input[type="password"],a[href*="/accounts/login"]');
+  }
+
+  function checkHealth() {
+    health.timer = null;
+    if (location.pathname !== health.path || document.hidden || loggedOut()) return;
+    if (onFeed()) {
+      post({ type: 'health', area: 'feed', ok: !!document.querySelector(ff.postSelector) });
+    } else if (fg && gate.path === location.pathname) {
+      post({ type: 'health', area: 'profile', ok: relationState() !== 'unknown' });
+    }
+  }
+
+  function scheduleHealth() {
+    if (health.path === location.pathname) return;
+    health.path = location.pathname;
+    if (health.timer) clearTimeout(health.timer);
+    health.timer = setTimeout(checkHealth, HEALTH_MS);
+  }
+
+  function pageKind() {
+    var p = norm(location.pathname);
+    if (onFeed()) return 'feed';
+    if (vg && guardMode() === 'page') return 'reel';
+    if (p.indexOf('/direct/') === 0) return 'berichten';
+    if (p.indexOf('/stories/') === 0) return 'story';
+    if (p.indexOf('/explore/') === 0) return 'zoeken';
+    return fg && gate.path ? 'profiel of post' : 'overig';
+  }
+
+  // Voor "Deel controle" in de tab Zerophone. Alleen aantallen en vaste woorden.
+  window.__SV_diagnose = function () {
+    var count = function (sel) { return sel ? document.querySelectorAll(sel).length : 0; };
+    return {
+      pagina: pageKind(),
+      taal: (document.documentElement.lang || '?').slice(0, 5),
+      ingelogd: !loggedOut(),
+      posts: count(ff && ff.postSelector),
+      postsVerborgen: count('[data-sv-hidden]'),
+      volgknopZonderPost: ffUnmatched,
+      eindeFeed: feedEnd.ended,
+      relatie: fg && gate.path ? relationState() : 'nvt',
+      knoppen: count('button,[role="button"]'),
+      videos: count('video'),
+      hoofdvak: count('main,[role="main"]'),
+      scrollslot: !!prot.lockEl,
+      gemaskeerd: prot.masked.length
+    };
+  };
+
   // ---------- verwerking van DOM-wijzigingen ----------
 
   var queue = [];
@@ -852,6 +938,7 @@
 
   function onRouteChange() {
     report();
+    scheduleHealth();
     updateFollowGate();
     // Terug op de feed: bestaande posts opnieuw nalopen (Instagram hergebruikt soms de DOM).
     if (onFeed()) applyFeedFilterIn(document.body);
@@ -862,14 +949,9 @@
     if (vg) resetGuardIfMoved();
   }
 
-  ['pushState', 'replaceState'].forEach(function (name) {
-    var original = history[name];
-    history[name] = function () {
-      var result = original.apply(this, arguments);
-      setTimeout(onRouteChange, 0);
-      return result;
-    };
-  });
+  // Swift roept dit aan bij elke wijziging van webView.url (zie boven: pushState van de site is
+  // vanuit deze wereld niet te zien).
+  window.__SV_route = onRouteChange;
   window.addEventListener('popstate', function () { setTimeout(onRouteChange, 0); });
 
   // Klikken op geblokkeerde links al tegenhouden voordat de pagina wisselt.
@@ -908,4 +990,5 @@
   }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   document.addEventListener('DOMContentLoaded', function () { schedule(); report(); });
   report();
+  scheduleHealth();
 })();

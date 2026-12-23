@@ -1,0 +1,125 @@
+import XCTest
+@testable import Zerophone
+
+@MainActor
+final class SettingsTests: XCTestCase {
+    private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+    private func after(hours: Double) -> Date { t0.addingTimeInterval(hours * 3600) }
+
+    func testOpenzettenWachtOpDeBedenktijd() {
+        let s = ZerophoneSettings(testState: StoredState())
+        s.set(.blockReels, false, now: t0)
+        XCTAssertTrue(s.isOn(.blockReels))
+        XCTAssertEqual(s.pendingDate(.blockReels), after(hours: 48))
+        s.applyDue(now: after(hours: 47.9))
+        XCTAssertTrue(s.isOn(.blockReels))
+        let before = s.revision
+        s.applyDue(now: after(hours: 48))
+        XCTAssertFalse(s.isOn(.blockReels))
+        XCTAssertNil(s.pendingDate(.blockReels))
+        XCTAssertEqual(s.revision, before + 1)
+    }
+
+    func testNogEensTikkenVerlengtOfVerkortDeWachttijdNiet() {
+        let s = ZerophoneSettings(testState: StoredState())
+        s.set(.blockReels, false, now: t0)
+        s.set(.blockReels, false, now: after(hours: 5))
+        XCTAssertEqual(s.pendingDate(.blockReels), after(hours: 48))
+    }
+
+    func testStrengerGaatDirectEnTienMinutenTerug() {
+        let s = ZerophoneSettings(testState: StoredState())
+        s.set(.blockStories, true, now: t0)
+        XCTAssertTrue(s.isOn(.blockStories))
+        s.set(.blockStories, false, now: t0.addingTimeInterval(599))
+        XCTAssertFalse(s.isOn(.blockStories))
+        s.set(.blockStories, true, now: t0)
+        s.set(.blockStories, false, now: t0.addingTimeInterval(601))
+        XCTAssertTrue(s.isOn(.blockStories))
+        XCTAssertNotNil(s.pendingDate(.blockStories))
+    }
+
+    func testBedenktijdKorterPasNaDeHuidige() {
+        let s = ZerophoneSettings(testState: StoredState())
+        s.setDelay(0, now: t0)
+        XCTAssertEqual(s.delayHours, 48)
+        s.applyDue(now: after(hours: 48))
+        XCTAssertEqual(s.delayHours, 0)
+        s.setDelay(72, now: t0)
+        XCTAssertEqual(s.delayHours, 72)
+    }
+
+    func testVergetenPincodeVervaltNaMinstensEenDag() {
+        var state = StoredState()
+        state.delayHours = 0
+        state.pinHash = "x"
+        state.pinSalt = "y"
+        let s = ZerophoneSettings(testState: state)
+        s.requestPinReset(now: t0)
+        s.applyDue(now: after(hours: 23.9))
+        XCTAssertTrue(s.hasPin)
+        s.applyDue(now: after(hours: 24))
+        XCTAssertFalse(s.hasPin)
+    }
+
+    func testOudeOpslagZonderNieuweVeldenBlijftLeesbaar() throws {
+        let state = try JSONDecoder().decode(StoredState.self, from: Data(#"{"blockReels":false}"#.utf8))
+        XCTAssertFalse(state.blockReels)
+        XCTAssertTrue(state.blockExplore)
+        XCTAssertEqual(state.delayHours, 48)
+    }
+}
+
+@MainActor
+final class RulesTests: XCTestCase {
+    private var base: PlatformRules { RulesStore.shared.rules.rules(for: .instagram)! }
+
+    func testStandaard() {
+        let r = base.applying(SectionSettings())
+        XCTAssertTrue(r.isBlocked(path: "/Reels"))
+        XCTAssertFalse(r.isBlocked(path: "/direct/inbox/"))
+        XCTAssertEqual(r.redirect(for: "/explore"), "/explore/search/")
+        XCTAssertTrue(r.isSingleView(path: "/reel/Abc_1/"))
+        XCTAssertFalse(r.isAllowedHost("evilinstagram.com"))
+        XCTAssertFalse(r.isAllowedPath(host: "m.facebook.com", path: "/watch/"))
+        XCTAssertTrue(r.isAllowedPath(host: "m.facebook.com", path: "/login.php"))
+    }
+
+    func testSchakelaars() {
+        var s = SectionSettings()
+        s.blockReels = false
+        s.blockStories = true
+        s.messagesOnly = true
+        let r = base.applying(s)
+        XCTAssertFalse(r.isBlocked(path: "/reels/"))
+        XCTAssertNil(r.videoGuard)
+        XCTAssertTrue(r.isBlocked(path: "/stories/alice/"))
+        XCTAssertEqual(r.redirect(for: "/"), "/direct/inbox/")
+    }
+
+    func testGeplakteLink() {
+        XCTAssertEqual(WebViewStore.instagramLink(in: "Kijk! https://www.instagram.com/p/AbC/?igsh=1 haha")?.path, "/p/AbC")
+        XCTAssertEqual(WebViewStore.instagramLink(in: "instagram.com/alice/")?.scheme, "https")
+        XCTAssertNil(WebViewStore.instagramLink(in: "https://evilinstagram.com/p/1"))
+        XCTAssertNil(WebViewStore.instagramLink(in: "https://instagram.com@evil.com/p/1"))
+        XCTAssertNil(WebViewStore.instagramLink(in: "gewoon tekst"))
+    }
+
+    func testZelfcontrole() {
+        let name = "zerophone.tests.health"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        let h = HealthStore(defaults: defaults)
+        XCTAssertEqual(h.state(.feed), .unknown)
+        h.record(.feed, ok: true)
+        XCTAssertEqual(h.state(.feed), .working)
+        h.record(.feed, ok: false)
+        h.record(.feed, ok: false)
+        XCTAssertFalse(h.anyBroken)
+        h.record(.feed, ok: false)
+        XCTAssertEqual(h.state(.feed), .broken)
+        XCTAssertEqual(HealthStore(defaults: defaults).state(.feed), .broken)
+        h.record(.feed, ok: true)
+        XCTAssertEqual(h.state(.feed), .working)
+    }
+}
