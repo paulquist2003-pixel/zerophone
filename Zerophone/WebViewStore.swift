@@ -263,6 +263,9 @@ final class WebViewStore: NSObject, ObservableObject {
     func loadIfNeeded() {
         guard !didLoad else { return }
         didLoad = true
+        #if DEBUG
+        if Demo.load(into: webView) { sentToLogin = true; return }
+        #endif
         webView.load(URLRequest(url: startURL))
     }
 
