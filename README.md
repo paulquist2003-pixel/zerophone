@@ -44,7 +44,12 @@ gecontroleerd; `window.__SV_state().feedFilter` toont `ended` en `spacer`.
 
 `facebook.com` mag alleen voor inlogpaden in de app openen (`hostPathAllow`); andere
 Facebook-pagina's gaan naar Safari. Laadt de eerste pagina niet, dan toont de app een foutscherm
-met "Opnieuw". Bij de eerste start toont de app een uitleg in vijf pagina's.
+met "Opnieuw". Bij de eerste start toont de app een uitleg in drie pagina's;
+Schermtijd en pincode staan daarna onder "Maak het af" in de tab Zerophone.
+
+**Privacy** (tab Zerophone): "Uitloggen en gegevens wissen" haalt de login, cookies en cache van
+Instagram van het toestel; "Verberg in de appwisselaar" legt een effen vlak over de app zodra die niet
+actief is (standaard uit). Vijf foute pincodes geven een minuut wachttijd, daarna 5, 15 en 60 minuten.
 
 **Link openen:** kopieer een Instagram-link uit een andere app en plak hem in de tab Zerophone.
 Hij opent dan met het filter erop in plaats van in Safari.
