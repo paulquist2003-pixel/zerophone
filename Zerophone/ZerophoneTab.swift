@@ -12,7 +12,9 @@ struct ZerophoneTab: View {
     @ObservedObject private var settings = ZerophoneSettings.shared
     @ObservedObject private var health = HealthStore.shared
     @State private var pasteFailed = false
-    private let feedbackURL = URL(string: "mailto:paulquist2003@gmail.com?subject=Zerophone%20feedback")!
+    @AppStorage(SetupStep.screenTimeKey) private var screenTimeDone = false
+    @AppStorage(SetupStep.pinKey) private var pinDone = false
+    private let feedbackURL = URL(string: "mailto:zerophoneapp@proton.me?subject=Zerophone%20feedback")!
 
     var body: some View {
         NavigationStack {
@@ -23,6 +25,21 @@ struct ZerophoneTab: View {
                             Text("Het filter herkent Instagram niet goed meer. Waarschijnlijk is de site veranderd en komen er dingen door. Open Problemen oplossen en deel de controle.")
                         } icon: {
                             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        }
+                    }
+                }
+
+                if !screenTimeDone || needsPin {
+                    Section("Maak het af") {
+                        if !screenTimeDone {
+                            NavigationLink { ScreenTimeSetupView() } label: {
+                                Label("Zet de echte app vast", systemImage: "hourglass")
+                            }
+                        }
+                        if needsPin {
+                            NavigationLink { PinIntroView() } label: {
+                                Label("Pincode op de instellingen", systemImage: "lock")
+                            }
                         }
                     }
                 }
@@ -62,7 +79,7 @@ struct ZerophoneTab: View {
                 } footer: {
                     Text(settings.isOn(.messagesOnly)
                          ? "Alleen berichten staat aan, dus je begint altijd bij je berichten."
-                         : "Geldt vanaf de volgende start. Begin je bij Berichten, dan ook als je een half uur weg bent geweest.")
+                         : "Geldt bij de volgende start. Berichten ook als je een half uur weg was.")
                 }
 
                 ReminderSection()
@@ -81,11 +98,12 @@ struct ZerophoneTab: View {
                 } header: {
                     Text("Link openen")
                 } footer: {
-                    Text("Kreeg je een Instagram-link in een andere app? Kopieer hem en plak hem hier. Dan opent hij met het filter erop, niet in Safari.")
+                    Text("Kopieer een Instagram-link uit een andere app en plak hem hier. Dan opent hij met het filter erop.")
                 }
 
                 Section {
                     NavigationLink("Hulp en uitleg") { HelpView() }
+                    NavigationLink("Privacy") { PrivacyView(showInstagram: showInstagram) }
                     NavigationLink("Problemen oplossen") { TroubleshootView() }
                     Link("Feedback sturen", destination: feedbackURL)
                 }
@@ -97,6 +115,8 @@ struct ZerophoneTab: View {
             SettingsGate()
         }
     }
+
+    private var needsPin: Bool { !pinDone && !settings.hasPin }
 
     private static func duration(_ minutes: Int) -> String {
         if minutes < 60 { return "\(minutes) min" }
@@ -144,7 +164,7 @@ private struct HelpView: View {
                 ListBlock(title: "Blijft", items: ZerophoneTexts.keeps, icon: "checkmark.circle.fill", tint: .green)
                 ListBlock(title: "Staat uit", items: ZerophoneTexts.removes, icon: "xmark.circle.fill", tint: .red)
             }
-            Section("Eerlijk vooraf") {
+            Section("Goed om te weten") {
                 ForEach(ZerophoneTexts.honest, id: \.self) { item in
                     Label(item.text, systemImage: item.icon)
                 }
@@ -160,6 +180,52 @@ private struct HelpView: View {
         }
         .navigationTitle("Hulp en uitleg")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Wat Zerophone bewaart, en hoe je alles van Instagram van dit toestel haalt.
+struct PrivacyView: View {
+    static let hideKey = "zerophone.hideInSwitcher"
+    var showInstagram: () -> Void = {}
+    @AppStorage(PrivacyView.hideKey) private var hideInSwitcher = false
+    @State private var confirmClear = false
+    @State private var clearing = false
+
+    var body: some View {
+        List {
+            Section {
+                Text("Zerophone heeft geen account, geen server en geen advertenties of trackers. Je instellingen en cijfers blijven op je iPhone. Je wachtwoord typ je op de pagina van Instagram zelf; Zerophone bewaart het niet.")
+                Text("Je gebruikt wel de website van Instagram. Daarvoor geldt het privacybeleid van Meta.")
+            } header: {
+                Text("Wat blijft waar")
+            }
+
+            Section {
+                Toggle("Verberg in de appwisselaar", isOn: $hideInSwitcher)
+            } footer: {
+                Text("Dan zijn je berichten niet te lezen als je tussen apps wisselt.")
+            }
+
+            Section {
+                Button("Uitloggen en gegevens wissen", role: .destructive) { confirmClear = true }
+                    .disabled(clearing)
+            } footer: {
+                Text("Haalt je Instagram-login en alles wat de website heeft opgeslagen van dit toestel. Je instellingen in Zerophone blijven staan.")
+            }
+        }
+        .navigationTitle("Privacy")
+        .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("Uitloggen bij Instagram en alle gegevens van de website wissen?",
+                            isPresented: $confirmClear, titleVisibility: .visible) {
+            Button("Uitloggen en wissen", role: .destructive) {
+                clearing = true
+                Task {
+                    await WebViewStore.instagram.clearWebsiteData()
+                    clearing = false
+                    showInstagram()
+                }
+            }
+        }
     }
 }
 
@@ -211,10 +277,7 @@ private struct StatRow: View {
     let value: String
 
     var body: some View {
-        HStack {
-            Text(title)
-            Spacer()
-            Text(value).foregroundStyle(.secondary).monospacedDigit()
-        }
+        // Zet de waarde bij grote letters vanzelf onder de titel, en VoiceOver leest ze samen voor.
+        LabeledContent(title) { Text(value).monospacedDigit() }
     }
 }

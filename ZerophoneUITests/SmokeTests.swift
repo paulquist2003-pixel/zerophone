@@ -24,6 +24,60 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
         sleep(2)
         shot("1-eerste-start")
+        app.buttons["Volgende"].tap()
+        sleep(1)
+        shot("1b-goed-om-te-weten")
+        app.buttons["Volgende"].tap()
+        sleep(1)
+        shot("1c-waar-beginnen")
+        app.buttons["Naar Instagram"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Zerophone"].waitForExistence(timeout: 10))
+    }
+
+    /// Grote letters: niets mag wegvallen of over elkaar staan (te beoordelen op de afdrukken).
+    func testGroteLetters() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-zerophone.onboardingDone", "NO",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Volgende"].waitForExistence(timeout: 20))
+        shot("11-groot-eerste-start")
+        for _ in 0..<2 { app.buttons["Volgende"].tap(); sleep(1) }
+        app.buttons["Naar Instagram"].tap()
+        let tab = app.tabBars.buttons["Zerophone"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 10))
+        tab.tap()
+        sleep(1)
+        shot("11b-groot-zerophone")
+    }
+
+    func testPrivacyEnPincode() {
+        let app = launch(onboarded: true)
+        app.tabBars.buttons["Zerophone"].tap()
+        let step = app.buttons["Zet de echte app vast"].firstMatch
+        XCTAssertTrue(step.waitForExistence(timeout: 10))
+        step.tap()
+        XCTAssertTrue(app.buttons["Dit heb ik gedaan"].waitForExistence(timeout: 10))
+        shot("12-echte-app-vastzetten")
+        app.navigationBars.buttons.firstMatch.tap()
+        let pin = app.buttons["Pincode op de instellingen"].firstMatch
+        XCTAssertTrue(pin.waitForExistence(timeout: 10))
+        pin.tap()
+        let setUp = app.buttons["Pincode instellen"].firstMatch
+        XCTAssertTrue(setUp.waitForExistence(timeout: 10))
+        setUp.tap()
+        XCTAssertTrue(app.buttons["Wis laatste cijfer"].waitForExistence(timeout: 10))
+        for digit in ["1", "2", "3", "4", "4", "3", "2", "1"] { app.buttons[digit].firstMatch.tap() }
+        XCTAssertTrue(app.staticTexts["De codes komen niet overeen. Begin opnieuw."].waitForExistence(timeout: 5))
+        shot("13-pincode-kiezen")
+        app.buttons["Annuleer"].tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        let privacy = app.buttons["Privacy"].firstMatch
+        for _ in 0..<5 where !(privacy.exists && privacy.isHittable) { app.swipeUp() }
+        privacy.tap()
+        XCTAssertTrue(app.switches["Verberg in de appwisselaar"].waitForExistence(timeout: 10))
+        shot("14-privacy")
+        XCTAssertEqual(app.state, .runningForeground)
     }
 
     func testInstagramTikkenEnVegen() {

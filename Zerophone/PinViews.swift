@@ -5,6 +5,8 @@ import SwiftUI
 struct PinPadView: View {
     let title: String
     var message: String?
+    /// Gaat omhoog bij elke fout, ook als de tekst gelijk blijft: trilling en VoiceOver.
+    var errors = 0
     let onComplete: (String) -> Void
 
     @State private var digits = ""
@@ -25,6 +27,8 @@ struct PinPadView: View {
                     .frame(width: 16, height: 16)
                 }
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(digits.count) van \(length) cijfers ingevoerd")
 
             Text(message ?? " ")
                 .font(.footnote)
@@ -55,6 +59,11 @@ struct PinPadView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)   // de toetsen hebben een vaste maat
+        .sensoryFeedback(.error, trigger: errors)
+        .onChange(of: errors) { _, _ in
+            if let message { AccessibilityNotification.Announcement(message).post() }
+        }
     }
 
     private func key(_ digit: String) -> some View {
@@ -87,18 +96,21 @@ struct PinGateView: View {
     let onUnlock: () -> Void
     @State private var message: String?
     @State private var confirmReset = false
+    @State private var errors = 0
 
     var body: some View {
         VStack(spacing: 0) {
-            PinPadView(title: "Pincode voor de instellingen", message: message) { code in
+            PinPadView(title: "Pincode voor de instellingen", message: message, errors: errors) { code in
                 switch pin.verify(code) {
                 case .ok:
                     settings.cancelPinReset()   // de pincode is dus niet vergeten
                     onUnlock()
                 case .wrong(let left):
+                    errors += 1
                     message = "Onjuiste pincode. Nog \(left) \(left == 1 ? "poging" : "pogingen")."
                 case .locked(let seconds):
-                    message = "Te veel pogingen. Probeer het over \(seconds) seconden opnieuw."
+                    errors += 1
+                    message = "Te veel pogingen. Probeer het over \(Self.wait(seconds)) opnieuw."
                 }
             }
             if let date = settings.pinResetDate {
@@ -121,6 +133,14 @@ struct PinGateView: View {
     }
 }
 
+extension PinGateView {
+    static func wait(_ seconds: Int) -> String {
+        if seconds < 60 { return "\(seconds) \(seconds == 1 ? "seconde" : "seconden")" }
+        let minutes = (seconds + 59) / 60
+        return minutes == 1 ? "1 minuut" : "\(minutes) minuten"
+    }
+}
+
 /// Nieuwe pincode kiezen: twee keer invoeren.
 struct PinSetupView: View {
     /// `true` als er een pincode is ingesteld, `false` bij annuleren.
@@ -128,17 +148,19 @@ struct PinSetupView: View {
 
     @State private var firstEntry: String?
     @State private var message: String?
+    @State private var errors = 0
 
     var body: some View {
         NavigationStack {
             PinPadView(title: firstEntry == nil ? "Kies een pincode van 4 cijfers"
                                                 : "Voer dezelfde pincode nog een keer in",
-                       message: message) { code in
+                       message: message, errors: errors) { code in
                 if let first = firstEntry {
                     if code == first {
                         PinStore.shared.set(code)
                         onFinish(true)
                     } else {
+                        errors += 1
                         firstEntry = nil
                         message = "De codes komen niet overeen. Begin opnieuw."
                     }

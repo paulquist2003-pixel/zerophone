@@ -126,11 +126,18 @@ struct PlatformRules: Codable {
     /// Mag dit pad op deze host in de app openen? Alleen hosts in `hostPathAllow` zijn beperkt.
     func isAllowedPath(host: String?, path: String) -> Bool {
         guard let host = host?.lowercased(), let restricted = hostPathAllow else { return true }
-        let p = path.lowercased()
+        // Facebook zet soms een versie voor het pad: /v21.0/dialog/oauth.
+        let p = path.lowercased().replacingOccurrences(of: "^/v[0-9]+\\.[0-9]+(?=/)", with: "", options: .regularExpression)
         for (suffix, prefixes) in restricted where host == suffix || host.hasSuffix("." + suffix) {
-            return prefixes.contains { p.hasPrefix($0) }
+            return prefixes.contains { Self.path(p, isIn: $0) }
         }
         return true
+    }
+
+    /// "/login" past op /login, /login/... en /login.php, niet op een pagina die /loginfeest heet.
+    private static func path(_ p: String, isIn prefix: String) -> Bool {
+        if prefix.hasSuffix("/") { return p.hasPrefix(prefix) }
+        return p == prefix || p.hasPrefix(prefix + "/") || p.hasPrefix(prefix + ".php")
     }
 }
 

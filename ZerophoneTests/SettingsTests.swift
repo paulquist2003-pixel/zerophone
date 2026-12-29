@@ -172,6 +172,29 @@ final class SettingsTests: XCTestCase {
         XCTAssertFalse(s.hasPin)
     }
 
+    func testWachttijdNaFoutePincodesLooptOp() {
+        var state = StoredState()
+        state.pinSalt = "zout"
+        state.pinHash = PinStore.hash("1234", salt: "zout")
+        let s = ZerophoneSettings(testState: state)
+        var now = t0
+        func attempt(_ pin: String) -> PinCheck { PinStore.shared.verify(pin, settings: s, now: now) }
+        func locked(_ check: PinCheck) -> Int? { if case .locked(let seconds) = check { return seconds } else { return nil } }
+        for left in [4, 3, 2, 1] {
+            guard case .wrong(let n) = attempt("0000") else { return XCTFail("verwacht: onjuist") }
+            XCTAssertEqual(n, left)
+        }
+        for expected in [60, 300, 900, 3600, 3600] {
+            XCTAssertEqual(locked(attempt("0000")), expected)
+            now += 1
+            XCTAssertEqual(locked(attempt("1234")), expected - 1, "ook de goede code moet wachten")
+            now += Double(expected)
+        }
+        guard case .ok = attempt("1234") else { return XCTFail("verwacht: goed") }
+        XCTAssertEqual(s.state.pinFails, 0)
+        XCTAssertNil(s.state.pinLockedUntil)
+    }
+
     func testOudeOpslagZonderNieuweVeldenBlijftLeesbaar() throws {
         let state = try JSONDecoder().decode(StoredState.self, from: Data(#"{"blockReels":false}"#.utf8))
         XCTAssertFalse(state.blockReels)
@@ -195,7 +218,12 @@ final class RulesTests: XCTestCase {
         XCTAssertTrue(r.isSingleView(path: "/reel/Abc_1/"))
         XCTAssertFalse(r.isAllowedHost("evilinstagram.com"))
         XCTAssertFalse(r.isAllowedPath(host: "m.facebook.com", path: "/watch/"))
-        XCTAssertTrue(r.isAllowedPath(host: "m.facebook.com", path: "/login.php"))
+        for ok in ["/login.php", "/login/", "/login", "/v21.0/dialog/oauth", "/auth_platform/codesubmit/", "/checkpoint/1/"] {
+            XCTAssertTrue(r.isAllowedPath(host: "m.facebook.com", path: ok), ok)
+        }
+        for no in ["/loginfeest/", "/authentiek", "/v1nyl/", "/v21.0/watch/", "/recovery.group"] {
+            XCTAssertFalse(r.isAllowedPath(host: "m.facebook.com", path: no), no)
+        }
     }
 
     func testSchakelaars() {

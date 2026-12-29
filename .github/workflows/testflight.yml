@@ -90,7 +90,8 @@ jobs:
           EXTRA=()
           if [ "$WEB_INSPECTOR" = "true" ]; then
             echo "::warning::Web Inspector staat AAN in deze build. Niet naar de App Store of externe testers sturen."
-            EXTRA+=(SWIFT_ACTIVE_COMPILATION_CONDITIONS=ZEROPHONE_INSPECTABLE)
+            # Eigen versienummer: extern-tester.yml weigert builds met 0.0.1.
+            EXTRA+=(SWIFT_ACTIVE_COMPILATION_CONDITIONS=ZEROPHONE_INSPECTABLE MARKETING_VERSION=0.0.1)
           else
             echo "Web Inspector staat uit in deze build."
           fi

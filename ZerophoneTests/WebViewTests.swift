@@ -194,6 +194,50 @@ final class WebViewTests: XCTestCase {
         XCTAssertEqual(store.webView.url?.host, "www.instagram.com")
     }
 
+    /// WebKit noemt ook `a.click()` uit een script een aangetikte link.
+    func testScriptKlikOpentSafariNiet() async {
+        load("/", feed)
+        await wait("klaar") { self.store.isReady }
+        _ = await js("const a = document.createElement('a'); a.href = 'https://example.com/'; document.body.append(a); a.click(); return 1")
+        try? await Task.sleep(nanoseconds: 1_500_000_000)
+        XCTAssertEqual(opened, [])
+    }
+
+    func testEenTikOpentEenKeerSafari() async {
+        load("/", feed)
+        await wait("klaar") { self.store.isReady }
+        store.noteTap()
+        _ = await js("location.href = 'https://example.com/een'; return 1")
+        await wait("eerste link geopend") { self.opened.count == 1 }
+        _ = await js("location.href = 'https://example.com/twee'; return 1")
+        try? await Task.sleep(nanoseconds: 1_500_000_000)
+        XCTAssertEqual(opened.map(\.path), ["/een"])
+    }
+
+    /// Een nieuw venster met een zelfgemaakte pagina zou een nagemaakt inlogscherm kunnen zijn.
+    func testNieuwVensterMetDataPaginaOpentNiet() async {
+        load("/", feed)
+        await wait("klaar") { self.store.isReady }
+        store.noteTap()
+        _ = await js("window.open('data:text/html,<h1>nep</h1>'); return 1")
+        try? await Task.sleep(nanoseconds: 1_500_000_000)
+        XCTAssertEqual(store.webView.url?.host, "www.instagram.com")
+        let still = await js("return !!document.getElementById('a')") as? Bool
+        XCTAssertEqual(still, true)
+    }
+
+    /// Naar de feed via de knop van de site zelf: geen nieuwe lading.
+    func testNaarDeFeedZonderHerladen() async {
+        load("/alice/", "<main><button>Volgend</button><a id=\"home\" href=\"/\">home</a></main>")
+        await wait("klaar") { self.store.isReady }
+        _ = await js("window.zelfdePagina = 1; document.getElementById('home').addEventListener('click', e => { e.preventDefault(); history.pushState({}, '', '/'); }); return 1")
+        store.openFeed()
+        await wait("op de feed") { self.store.webView.url?.path == "/" }
+        try? await Task.sleep(nanoseconds: 1_500_000_000)
+        let same = await js("return window.zelfdePagina === 1") as? Bool
+        XCTAssertEqual(same, true)
+    }
+
     func testDiagnose() async {
         load("/", feed)
         await wait("klaar") { self.store.isReady }

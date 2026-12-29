@@ -32,6 +32,8 @@ final class WebViewStore: NSObject, ObservableObject {
     /// Opent een link buiten de app. Vervangbaar in tests.
     var openOutside: (URL) -> Void = { UIApplication.shared.open($0) }
     private var lastTapAt = Date.distantPast
+    /// Recente momenten waarop het webproces stopte, om een kringetje van herladen te herkennen.
+    private var terminations: [Date] = []
 
     static let inboxURL = URL(string: "https://www.instagram.com/direct/inbox/")!
     /// Alleen voor "Alleen berichten" zonder ingelogd te zijn: de voorpagina stuurt dan door naar de
@@ -94,7 +96,7 @@ final class WebViewStore: NSObject, ObservableObject {
     /// Pas waar zodra er een pagina in beeld staat; tot dan toont de app een laadscherm.
     @Published private(set) var hasCommittedPage = false
     /// Gezet als de eerste pagina niet laadt; de app toont dan een foutscherm met "Opnieuw".
-    @Published private(set) var loadErrorText: String?
+    @Published private(set) var loadProblem: LoadProblem?
     /// Pas waar als de site echt iets toont (bericht 'ready' uit filter.js, of na een maximum).
     /// Tot dan staat het eigen laadscherm van Zerophone erover, in plaats van eerst een leeg
     /// scherm en daarna het opstartscherm van de site.
@@ -208,21 +210,43 @@ final class WebViewStore: NSObject, ObservableObject {
     /// Schermafdruk bewaren voor als iOS het webproces stopt terwijl de app weg is.
     func captureSnapshot() {
         guard isReady, webView.window != nil, webView.bounds.width > 0 else { return }
-        webView.takeSnapshot(with: nil) { [weak self] image, _ in
+        // Halve breedte: een kwart van het geheugen. Hoe minder geheugen de app op de achtergrond
+        // vasthoudt, hoe minder snel iOS hem stopt. Hij staat alleen even in beeld tijdens het herladen.
+        let config = WKSnapshotConfiguration()
+        config.snapshotWidth = NSNumber(value: Double(webView.bounds.width / 2))
+        config.afterScreenUpdates = false
+        webView.takeSnapshot(with: config) { [weak self] image, _ in
             Task { @MainActor [weak self] in
                 if let image { self?.lastSnapshot = image }
             }
         }
     }
 
-    /// Knop "Opnieuw" op het foutscherm.
+    /// Knop "Opnieuw" op het foutscherm en op een laadscherm dat lang blijft staan. Geen `reload()`:
+    /// dat doet niets zolang er nog nooit een pagina binnen is.
     func retry() {
-        loadErrorText = nil
-        if webView.url != nil {
-            webView.reload()
-        } else {
-            webView.load(URLRequest(url: startURL))
-        }
+        loadProblem = nil
+        webView.load(URLRequest(url: webView.url ?? startURL))
+    }
+
+    /// Terug in de app na bijvoorbeeld Instellingen: een foutscherm lost zichzelf dan op.
+    func retryIfFailed() {
+        if loadProblem != nil { retry() }
+    }
+
+    /// Uitloggen en alles van Instagram van dit toestel halen: cookies, cache en opgeslagen gegevens.
+    func clearWebsiteData() async {
+        await webView.configuration.websiteDataStore.removeData(
+            ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
+        UserDefaults.standard.set(false, forKey: Self.signedInKey)
+        lastSnapshot = nil
+        resumeSnapshot = nil
+        sentToLogin = false
+        lastWasSingleView = false
+        lastHandledPath = nil
+        loadProblem = nil
+        didLoad = true
+        webView.load(URLRequest(url: startURL))
     }
 
     /// Een pagina laadt niet. Zolang er nog niets in beeld stond: foutscherm. Anders blijft de
@@ -238,24 +262,20 @@ final class WebViewStore: NSObject, ObservableObject {
                        NSURLErrorTimedOut, NSURLErrorCannotFindHost, NSURLErrorCannotConnectToHost,
                        NSURLErrorDNSLookupFailed, NSURLErrorDataNotAllowed,
                        NSURLErrorInternationalRoamingOff]
-        let long: String
-        let short: String
+        let problem: LoadProblem
         if ns.domain == "WebKitErrorDomain" && (ns.code == 104 || ns.code == 105) {
             // Ongedocumenteerde codes; volgens Apple DTS het gevolg van Schermtijd-webbeperkingen.
-            long = "Instagram lijkt geblokkeerd door Schermtijd. Staat instagram.com bij de websitebeperkingen of websitelimieten? Haal hem daar weg: de limiet hoort op de app, niet op de website."
-            short = "Geblokkeerd door Schermtijd"
+            problem = .screenTime
         } else if ns.domain == NSURLErrorDomain && offline.contains(ns.code) {
-            long = "Geen verbinding. Controleer je internet en probeer het opnieuw."
-            short = "Geen verbinding"
+            problem = .offline
         } else {
-            long = "Instagram laadt niet. Probeer het opnieuw."
-            short = "Laden mislukt"
+            problem = .other
         }
         if hasCommittedPage {
             markReady()   // de oude pagina blijft staan; geen laadscherm eroverheen houden
-            showBanner(short)
+            showBanner(problem.title)
         } else {
-            loadErrorText = long
+            loadProblem = problem
         }
     }
 
@@ -344,14 +364,49 @@ final class WebViewStore: NSObject, ObservableObject {
         didLoad = true
         if let path = webView.url?.path, PlatformRules.normalized(path).hasPrefix("/direct/") { return }
         lastWasSingleView = false
-        webView.load(URLRequest(url: messagesURL))
+        visit(messagesURL)
     }
 
     /// Wie in de berichten begint, moet ook zonder knop van de site zelf naar de feed kunnen.
     func openFeed() {
         didLoad = true
         lastWasSingleView = false
-        webView.load(URLRequest(url: platform.startURL))
+        visit(platform.startURL)
+    }
+
+    /// Opent een pagina bij voorkeur via de eigen knop van de site: dan wisselt alleen de inhoud en
+    /// hoeft niet heel Instagram opnieuw te laden. Staat die knop er niet of doet hij niets, dan
+    /// gewoon een volledige lading. Of de knoppen er ingelogd zo staan, is niet gecontroleerd.
+    private func visit(_ target: URL) {
+        guard isReady, loadProblem == nil, let from = webView.url, from.host == target.host else {
+            webView.load(URLRequest(url: target))
+            return
+        }
+        let path = PlatformRules.normalized(target.path)
+        if PlatformRules.normalized(from.path) == path {
+            scrollToTop()
+            return
+        }
+        let js = """
+        for (const a of document.querySelectorAll('a[href]')) {
+          if (a.getAttribute('href').split('?')[0] === path) { a.click(); return true; }
+        }
+        return false;
+        """
+        Task { [weak self] in
+            guard let self else { return }
+            let clicked = try? await self.webView.callAsyncJavaScript(
+                js, arguments: ["path": path], in: nil, contentWorld: Self.filterWorld)
+            if (clicked as? Bool) == true {
+                for _ in 0..<12 {
+                    // Ergens anders beland (ook als de gebruiker zelf tikte): niet meer ingrijpen.
+                    if self.webView.url?.path != from.path { return }
+                    try? await Task.sleep(nanoseconds: 100_000_000)
+                }
+            }
+            guard self.webView.url?.path == from.path else { return }
+            self.webView.load(URLRequest(url: target))
+        }
     }
 
     /// iOS houdt de app vaak uren in het geheugen; zonder dit zou "Begin bij: Berichten" dan bijna
@@ -437,13 +492,24 @@ final class WebViewStore: NSObject, ObservableObject {
             .joined(separator: "\n")
     }
 
-    /// Alleen na een tik van de gebruiker: een pagina mag niet uit zichzelf Safari of een andere
-    /// app openen. Links in berichten lopen via een tussenpagina, vandaar de tijd na de tik.
-    private func openAfterTap(_ url: URL, _ action: WKNavigationAction) {
-        guard action.navigationType == .linkActivated
-                || Date().timeIntervalSince(lastTapAt) < Self.tapWindow else { return }
+    /// Alleen na een tik van de gebruiker, en één keer per tik: een pagina mag niet uit zichzelf
+    /// Safari of een andere app openen. Links in berichten lopen via een tussenpagina, vandaar de
+    /// tijd na de tik. `navigationType == .linkActivated` is geen bewijs van een tik: WebKit geeft
+    /// dat ook aan `a.click()` vanuit een script.
+    private func openAfterTap(_ url: URL) {
+        guard useTap() else { return }
         openOutside(url)
     }
+
+    /// Waar als er net getikt is; die tik is daarna verbruikt.
+    private func useTap() -> Bool {
+        guard Date().timeIntervalSince(lastTapAt) < Self.tapWindow else { return false }
+        lastTapAt = .distantPast
+        return true
+    }
+
+    /// Een echte tik in de pagina (bericht 'tap' uit filter.js, alleen bij `isTrusted`).
+    func noteTap() { lastTapAt = Date() }
 
     func handleRoute(_ path: String) {
         guard let rules = currentRules else { return }
@@ -531,11 +597,11 @@ final class WebViewStore: NSObject, ObservableObject {
         showBanner(message)
     }
 
+    /// Altijd op de site zelf, niet op de host van de huidige pagina: na inloggen via facebook.com
+    /// zou een omleiding anders op facebook.com uitkomen en daar vastlopen.
     private func load(path: String) {
-        var components = URLComponents(url: webView.url ?? startURL, resolvingAgainstBaseURL: false)
+        var components = URLComponents(url: platform.startURL, resolvingAgainstBaseURL: false)
         components?.path = path
-        components?.query = nil
-        components?.fragment = nil
         if let url = components?.url {
             webView.load(URLRequest(url: url))
         }
@@ -543,11 +609,46 @@ final class WebViewStore: NSObject, ObservableObject {
 
     func showBanner(_ text: String) {
         bannerText = text
+        AccessibilityNotification.Announcement(text).post()   // VoiceOver ziet de melding anders niet
         bannerTask?.cancel()
         bannerTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
             guard !Task.isCancelled else { return }
             self?.bannerText = nil
+        }
+    }
+
+    func dismissBanner() {
+        bannerTask?.cancel()
+        bannerText = nil
+    }
+}
+
+/// Waarom de eerste pagina niet laadt, met de tekst voor het foutscherm.
+enum LoadProblem {
+    case offline, screenTime, other
+
+    var title: String {
+        switch self {
+        case .offline: return "Geen verbinding"
+        case .screenTime: return "Geblokkeerd door Schermtijd"
+        case .other: return "Instagram laadt niet"
+        }
+    }
+
+    var text: String {
+        switch self {
+        case .offline: return "Controleer je internet en probeer het opnieuw."
+        case .screenTime: return "Staat instagram.com bij de websitelimieten van Schermtijd? Haal hem daar weg: de limiet hoort op de app, niet op de website."
+        case .other: return "Probeer het over een tijdje opnieuw."
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .offline: return "wifi.slash"
+        case .screenTime: return "hourglass"
+        case .other: return "exclamationmark.triangle"
         }
     }
 }
@@ -576,7 +677,7 @@ extension WebViewStore: WKScriptMessageHandler {
                 showBanner(Self.swipeBlockedText)
             }
         case "tap":
-            lastTapAt = Date()
+            noteTap()
         case "health":
             if let area = (body["area"] as? String).flatMap(HealthArea.init(rawValue:)),
                let ok = body["ok"] as? Bool {
@@ -607,13 +708,18 @@ extension WebViewStore: WKNavigationDelegate {
         guard let url = navigationAction.request.url else { return .cancel }
         let scheme = url.scheme?.lowercased() ?? ""
 
-        if ["about", "blob", "data"].contains(scheme) { return .allow }
+        if scheme == "about" { return .allow }
+        // Zelfgemaakte pagina's (data:, blob:) alleen binnen een iframe. In het hoofdvenster zou een
+        // kwaadaardig script er een nagemaakt inlogscherm mee kunnen tonen; de app heeft geen adresbalk.
+        if scheme == "data" || scheme == "blob" {
+            return navigationAction.targetFrame?.isMainFrame == false ? .allow : .cancel
+        }
 
         // instagram://, snapchat://, itms-apps:// zouden je terugsturen naar de echte app.
         guard scheme == "https" || scheme == "http" else {
             if ["mailto", "tel", "sms"].contains(scheme) {
-                openAfterTap(url, navigationAction)
-            } else if navigationAction.navigationType == .linkActivated {
+                openAfterTap(url)
+            } else if useTap() {
                 // Alleen bij een tik: anders voelt de knop kapot. Pogingen van de pagina zelf blijven stil.
                 showBanner("De \(platform.displayName)-app openen staat uit")
             }
@@ -625,13 +731,13 @@ extension WebViewStore: WKNavigationDelegate {
         guard isMainFrame, let rules = currentRules else { return .allow }
 
         if !rules.isAllowedHost(url.host) {
-            openAfterTap(url, navigationAction)   // externe links naar Safari
+            openAfterTap(url)   // externe links naar Safari
             return .cancel
         }
 
         // facebook.com mag alleen voor inloggen; de rest (video's, feed) hoort niet in Zerophone.
         if !rules.isAllowedPath(host: url.host, path: url.path) {
-            openAfterTap(url, navigationAction)
+            openAfterTap(url)
             return .cancel
         }
 
@@ -658,7 +764,7 @@ extension WebViewStore: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         hasCommittedPage = true
-        loadErrorText = nil
+        loadProblem = nil
         SpeedStore.shared.recordFullLoad()
         if !isReady { SpeedStore.shared.recordFirstCommit() }
         if !isReady && readyFallbackTask == nil {
@@ -694,6 +800,14 @@ extension WebViewStore: WKNavigationDelegate {
         isReady = false
         hasCommittedPage = false   // lukt het herladen niet (offline), dan het foutscherm met Opnieuw
         resumeSnapshot = lastSnapshot
+        // Drie keer binnen een minuut: de pagina zelf laat het webproces stoppen. Dan niet blijven
+        // herladen (warm toestel, lege batterij), maar het foutscherm met "Opnieuw".
+        terminations = terminations.filter { Date().timeIntervalSince($0) < 60 } + [Date()]
+        if terminations.count >= 3 {
+            terminations = []
+            loadProblem = .other
+            return
+        }
         if webView.url != nil {
             webView.reload()
         } else if didLoad {
@@ -710,7 +824,8 @@ extension WebViewStore: WKUIDelegate {
                  createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction,
                  windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if navigationAction.targetFrame == nil, let url = navigationAction.request.url {
+        if navigationAction.targetFrame == nil, let url = navigationAction.request.url,
+           ["https", "http"].contains(url.scheme?.lowercased()) {
             webView.load(URLRequest(url: url))
         }
         return nil

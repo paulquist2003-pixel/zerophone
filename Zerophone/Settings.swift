@@ -66,6 +66,15 @@ enum KeychainBox {
         return out as? Data
     }
 
+    /// iOS geeft de sleutelhanger pas vrij na de eerste ontgrendeling na een herstart. Een app die iOS
+    /// alvast opstart, leest dan niets; dat is iets anders dan "nog geen instellingen".
+    static func isLocked(_ account: String) -> Bool {
+        var query = base(account)
+        query[kSecReturnData as String] = true
+        var out: CFTypeRef?
+        return SecItemCopyMatching(query as CFDictionary, &out) == errSecInteractionNotAllowed
+    }
+
     @discardableResult
     static func write(_ account: String, _ data: Data) -> Bool {
         let update = [kSecValueData as String: data]
@@ -107,6 +116,9 @@ struct StoredState: Codable, Equatable {
     var pinSalt: String?
     /// Moment waarop een vergeten pincode vervalt.
     var pinResetAt: Double?
+    /// Foute pogingen sinds de laatste goede, en tot wanneer de cijfertoetsen op slot zitten.
+    var pinFails = 0
+    var pinLockedUntil: Double?
 
     init() {}
 
@@ -130,6 +142,8 @@ struct StoredState: Codable, Equatable {
         pinHash = try c.decodeIfPresent(String.self, forKey: .pinHash)
         pinSalt = try c.decodeIfPresent(String.self, forKey: .pinSalt)
         pinResetAt = try c.decodeIfPresent(Double.self, forKey: .pinResetAt)
+        pinFails = try c.decodeIfPresent(Int.self, forKey: .pinFails) ?? 0
+        pinLockedUntil = try c.decodeIfPresent(Double.self, forKey: .pinLockedUntil)
     }
 
     func value(_ section: FilterSection) -> Bool {
@@ -154,7 +168,7 @@ struct StoredState: Codable, Equatable {
 
     // MARK: Opslag
 
-    private static let account = "state"
+    static let account = "state"
     private static let fallbackKey = "zerophone.state"
 
     /// Sleutelhanger eerst; lukt dat niet, dan de kopie in UserDefaults; anders de instellingen
@@ -219,19 +233,24 @@ final class ZerophoneSettings: ObservableObject {
     private(set) var lastChangeByClock = false
 
     private let persists: Bool
+    /// De sleutelhanger was nog op slot bij de start: later opnieuw lezen, en tot dan niets opslaan.
+    /// Anders zouden standaardwaarden de echte instellingen en de pincode overschrijven.
+    private var waitsForKeychain: Bool
 
     private init() {
+        waitsForKeychain = KeychainBox.isLocked(StoredState.account)
         var loaded = StoredState.load()
         _ = Self.applyDue(to: &loaded, now: Date().timeIntervalSince1970)
         state = loaded
         persists = true
-        loaded.save()
+        if !waitsForKeychain { loaded.save() }
     }
 
     /// Voor tests: begint met deze stand en slaat niets op.
     init(testState: StoredState) {
         state = testState
         persists = false
+        waitsForKeychain = false
     }
 
     var current: SectionSettings {
@@ -383,6 +402,8 @@ final class ZerophoneSettings: ObservableObject {
         next.pinHash = hash
         next.pinSalt = salt
         next.pinResetAt = nil
+        next.pinFails = 0
+        next.pinLockedUntil = nil
         store(next, filterChanged: false)
     }
 
@@ -391,6 +412,35 @@ final class ZerophoneSettings: ObservableObject {
         next.pinHash = nil
         next.pinSalt = nil
         next.pinResetAt = nil
+        next.pinFails = 0
+        next.pinLockedUntil = nil
+        store(next, filterChanged: false)
+    }
+
+    /// Wachttijd na zoveel foute pogingen, oplopend zoals bij de toegangscode van iOS. Met een vaste
+    /// minuut waren alle 10.000 codes in anderhalve dag te proberen.
+    static func pinLockSeconds(afterFails fails: Int) -> TimeInterval {
+        switch fails {
+        case ..<5: return 0
+        case 5: return 60
+        case 6: return 5 * 60
+        case 7: return 15 * 60
+        default: return 3600
+        }
+    }
+
+    /// Seconden tot er weer een poging mag; 0 als dat nu al mag.
+    func pinLockRemaining(now: Date = Date()) -> TimeInterval {
+        guard let until = state.pinLockedUntil else { return 0 }
+        // Is de klok teruggezet, dan nooit langer wachten dan de wachttijd zelf.
+        return min(max(0, until - now.timeIntervalSince1970), Self.pinLockSeconds(afterFails: state.pinFails))
+    }
+
+    func recordPinAttempt(ok: Bool, now: Date = Date()) {
+        var next = state
+        next.pinFails = ok ? 0 : next.pinFails + 1
+        let wait = Self.pinLockSeconds(afterFails: next.pinFails)
+        next.pinLockedUntil = wait > 0 ? now.timeIntervalSince1970 + wait : nil
         store(next, filterChanged: false)
     }
 
@@ -415,6 +465,15 @@ final class ZerophoneSettings: ObservableObject {
     /// Voert uit wat aan de beurt is. Aanroepen als de app actief wordt en bij het openen van
     /// de instellingen.
     func applyDue(now: Date = Date()) {
+        if waitsForKeychain, !KeychainBox.isLocked(StoredState.account) {
+            waitsForKeychain = false
+            let stored = StoredState.load()
+            if stored != state {
+                state = stored
+                lastChangeByClock = false
+                revision += 1
+            }
+        }
         var next = state
         let filterChanged = Self.applyDue(to: &next, now: now.timeIntervalSince1970)
         if next != state { store(next, filterChanged: filterChanged, byClock: true) }
@@ -446,6 +505,8 @@ final class ZerophoneSettings: ObservableObject {
             state.pinHash = nil
             state.pinSalt = nil
             state.pinResetAt = nil
+            state.pinFails = 0
+            state.pinLockedUntil = nil
         }
         return filterChanged
     }
@@ -454,7 +515,7 @@ final class ZerophoneSettings: ObservableObject {
         guard next != state else { return }
         if filterChanged { lastChangeByClock = byClock }
         state = next
-        if persists { next.save() }
+        if persists && !waitsForKeychain { next.save() }
         if filterChanged { revision += 1 }
     }
 }
@@ -474,63 +535,44 @@ enum PinCheck {
 final class PinStore: ObservableObject {
     static let shared = PinStore()
 
-    private static let failKey = "zerophone.pin.fails"
-    private static let lockKey = "zerophone.pin.lockedUntil"
+    /// Losse sleutels van eerdere builds; alles staat nu in de sleutelhanger.
+    private static let oldKeys = ["zerophone.pin.hash", "zerophone.pin.salt", "zerophone.pin.fails", "zerophone.pin.lockedUntil"]
     private static let maxAttempts = 5
-    private static let lockSeconds = 60.0
 
     private init() {}
 
     var hasPin: Bool { ZerophoneSettings.shared.hasPin }
 
-    nonisolated static func hasStoredPin() -> Bool {
-        StoredState.load().pinHash != nil
-    }
-
-    private static func hash(_ pin: String, salt: String) -> String {
+    static func hash(_ pin: String, salt: String) -> String {
         let digest = SHA256.hash(data: Data((salt + pin).utf8))
         return digest.map { String(format: "%02x", $0) }.joined()
     }
 
     func set(_ pin: String) {
-        let defaults = UserDefaults.standard
         let salt = UUID().uuidString
         ZerophoneSettings.shared.setPin(hash: Self.hash(pin, salt: salt), salt: salt)
-        defaults.set(0, forKey: Self.failKey)
-        defaults.set(0.0, forKey: Self.lockKey)
-        // Sleutels van build 8 en eerder opruimen.
-        defaults.removeObject(forKey: "zerophone.pin.hash")
-        defaults.removeObject(forKey: "zerophone.pin.salt")
+        Self.oldKeys.forEach { UserDefaults.standard.removeObject(forKey: $0) }
         objectWillChange.send()
     }
 
     func remove() {
-        let defaults = UserDefaults.standard
         ZerophoneSettings.shared.clearPin()
-        ["zerophone.pin.hash", "zerophone.pin.salt", Self.failKey, Self.lockKey].forEach { defaults.removeObject(forKey: $0) }
+        Self.oldKeys.forEach { UserDefaults.standard.removeObject(forKey: $0) }
         objectWillChange.send()
     }
 
-    func verify(_ pin: String) -> PinCheck {
-        let defaults = UserDefaults.standard
-        let now = Date().timeIntervalSince1970
-        let lockedUntil = defaults.double(forKey: Self.lockKey)
-        if lockedUntil > now {
-            return .locked(seconds: Int((lockedUntil - now).rounded(.up)))
-        }
-        let state = ZerophoneSettings.shared.state
-        guard let salt = state.pinSalt, let stored = state.pinHash else { return .ok }
+    func verify(_ pin: String, settings: ZerophoneSettings? = nil, now: Date = Date()) -> PinCheck {
+        let settings = settings ?? ZerophoneSettings.shared
+        let wait = settings.pinLockRemaining(now: now)
+        if wait > 0 { return .locked(seconds: Int(wait.rounded(.up))) }
+        guard let salt = settings.state.pinSalt, let stored = settings.state.pinHash else { return .ok }
         if Self.hash(pin, salt: salt) == stored {
-            defaults.set(0, forKey: Self.failKey)
+            settings.recordPinAttempt(ok: true, now: now)
             return .ok
         }
-        let fails = defaults.integer(forKey: Self.failKey) + 1
-        if fails >= Self.maxAttempts {
-            defaults.set(0, forKey: Self.failKey)
-            defaults.set(now + Self.lockSeconds, forKey: Self.lockKey)
-            return .locked(seconds: Int(Self.lockSeconds))
-        }
-        defaults.set(fails, forKey: Self.failKey)
-        return .wrong(attemptsLeft: Self.maxAttempts - fails)
+        settings.recordPinAttempt(ok: false, now: now)
+        let lock = settings.pinLockRemaining(now: now)
+        if lock > 0 { return .locked(seconds: Int(lock.rounded(.up))) }
+        return .wrong(attemptsLeft: Self.maxAttempts - settings.state.pinFails)
     }
 }

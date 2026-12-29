@@ -27,25 +27,24 @@ on:
         required: true
         default: "Vrienden"
       build:
-        description: "Buildnummer (leeg = nieuwste verwerkte build)"
-        required: false
-        default: ""
+        description: "Buildnummer (verplicht, zodat er nooit vanzelf een testbuild naar buiten gaat)"
+        required: true
       contact_phone:
         description: "Telefoonnummer contactpersoon voor Apple (nodig bij indienen)"
         required: false
         default: ""
       contact_first:
         description: "Voornaam contactpersoon"
-        required: true
-        default: "Leendert Paulus"
+        required: false
+        default: ""
       contact_last:
         description: "Achternaam contactpersoon"
-        required: true
-        default: "Quist"
+        required: false
+        default: ""
       contact_email:
         description: "E-mail contactpersoon en feedbackadres"
         required: true
-        default: "paulquist2003@gmail.com"
+        default: "zerophoneapp@proton.me"
 
 permissions:
   contents: read
@@ -91,6 +90,9 @@ jobs:
           first, last = val("contact_first"), val("contact_last")
           contact_email = val("contact_email")
           wijzigen = modus in ("klaarzetten", "indienen")
+          if not build_nr:
+              print("Geef een buildnummer op.")
+              sys.exit(1)
           print(f"Modus: {modus}")
 
           LOCALE = "nl-NL"
@@ -142,10 +144,15 @@ jobs:
 
           # 1. Build kiezen
           params = {"filter[app]": app_id, "sort": "-uploadedDate", "limit": 20,
-                    "filter[processingState]": "VALID"}
-          if build_nr:
-              params["filter[version]"] = build_nr
-          builds = call("GET", "/builds", params=params)["data"]
+                    "filter[processingState]": "VALID", "filter[version]": build_nr,
+                    "include": "preReleaseVersion"}
+          answer = call("GET", "/builds", params=params)
+          builds = answer["data"]
+          versions = [v["attributes"].get("version") for v in answer.get("included", [])
+                      if v["type"] == "preReleaseVersions"]
+          if "0.0.1" in versions:
+              print("Dit is een testbuild met Web Inspector aan; die gaat niet naar externe testers.")
+              sys.exit(1)
           if not builds:
               print("Geen verwerkte (VALID) build gevonden.")
               sys.exit(1)
@@ -198,9 +205,13 @@ jobs:
                 f"telefoon={'ja' if da.get('contactPhone') else 'nee'}, "
                 f"e-mail={'ja' if da.get('contactEmail') else 'nee'}, "
                 f"demo-account vereist={da.get('demoAccountRequired')}")
-          review_attrs = {"contactFirstName": first, "contactLastName": last,
-                          "contactEmail": contact_email, "demoAccountRequired": False,
+          review_attrs = {"contactEmail": contact_email, "demoAccountRequired": False,
                           "notes": REVIEW_NOTES}
+          # Leeg gelaten: wat er bij Apple al staat, blijft staan.
+          if first:
+              review_attrs["contactFirstName"] = first
+          if last:
+              review_attrs["contactLastName"] = last
           if phone:
               review_attrs["contactPhone"] = phone
           if wijzigen:

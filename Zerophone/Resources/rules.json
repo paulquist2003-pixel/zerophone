@@ -1,10 +1,10 @@
 {
-  "version": 7,
+  "version": 8,
   "platforms": {
     "instagram": {
       "allowedHostSuffixes": ["instagram.com", "facebook.com", "fbcdn.net", "cdninstagram.com"],
       "hostPathAllow": {
-        "facebook.com": ["/login", "/dialog/", "/oauth", "/oidc/", "/checkpoint", "/two_factor", "/two_step_verification", "/recover", "/cookie/", "/privacy/consent", "/x/", "/v1", "/v2", "/v3", "/instagram/", "/auth"]
+        "facebook.com": ["/login", "/dialog/", "/oauth", "/oidc/", "/checkpoint", "/two_factor", "/two_step_verification", "/recover", "/cookie/", "/privacy/consent", "/x/", "/instagram/", "/auth", "/auth_platform"]
       },
       "allowedPathPrefixes": ["/explore/search/"],
       "redirects": { "/explore/": "/explore/search/", "/explore/search/keyword/": "/explore/search/" },

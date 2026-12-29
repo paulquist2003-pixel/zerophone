@@ -11,10 +11,10 @@ enum ZerophoneTexts {
     }
 
     static let honest: [HonestItem] = [
-        HonestItem(icon: "bell.slash", text: "Je krijgt geen meldingen van nieuwe berichten. Kies in de tab Zerophone een paar vaste momenten, dan krijg je een herinnering."),
+        HonestItem(icon: "bell.slash", text: "Je krijgt geen meldingen van nieuwe berichten. Je kunt wel een herinnering op vaste tijden zetten."),
         HonestItem(icon: "person.crop.circle.badge.questionmark", text: "Profielen van accounts die je niet volgt blijven leeg. Dat is met opzet."),
-        HonestItem(icon: "globe", text: "Zerophone gebruikt de website van Instagram. Wat de website niet kan, kan Zerophone ook niet."),
-        HonestItem(icon: "hourglass", text: "Iets openzetten in de instellingen kan pas na een bedenktijd (standaard 48 uur). Dan vraagt Zerophone of je het nog wilt. Strenger zetten gaat direct.")
+        HonestItem(icon: "hourglass", text: "Iets openzetten kan pas na een bedenktijd, standaard 48 uur. Strenger zetten gaat direct."),
+        HonestItem(icon: "globe", text: "Zerophone gebruikt de website van Instagram. Wat de website niet kan, kan Zerophone ook niet.")
     ]
 
     static let screenTimeSteps = [
@@ -27,11 +27,19 @@ enum ZerophoneTexts {
     static let disclaimer = "Zerophone is niet gelieerd aan, goedgekeurd door of gesponsord door Instagram of Meta Platforms. Instagram is een merk van de eigenaar. Zerophone toont de openbare website van de dienst; je logt in op hun eigen inlogpagina en Zerophone slaat geen wachtwoorden op en stuurt geen gegevens naar eigen servers."
 }
 
-/// Eerste start: vijf pagina's. Wordt één keer getoond; daarna staat dezelfde uitleg in de tab Zerophone.
+/// Eerste start: drie korte pagina's. Wat ook later kan (Schermtijd, pincode) staat in de tab
+/// Zerophone onder "Maak het af"; daar blijft ook dezelfde uitleg te lezen.
 struct OnboardingView: View {
     let onDone: () -> Void
     @State private var page = 0
-    private let lastPage = 4
+    private let lastPage = 2
+
+    init(onDone: @escaping () -> Void) {
+        self.onDone = onDone
+        // Standaard is het bolletje van de huidige pagina wit, en in de lichte weergave onzichtbaar.
+        UIPageControl.appearance().currentPageIndicatorTintColor = .label
+        UIPageControl.appearance().pageIndicatorTintColor = .tertiaryLabel
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -39,8 +47,6 @@ struct OnboardingView: View {
                 WelcomePage().tag(0)
                 HonestPage().tag(1)
                 StartPage().tag(2)
-                ScreenTimePage().tag(3)
-                PinPage().tag(4)
             }
             .tabViewStyle(.page(indexDisplayMode: .always))
             .indexViewStyle(.page(backgroundDisplayMode: .always))
@@ -48,7 +54,7 @@ struct OnboardingView: View {
             Button {
                 if page < lastPage { withAnimation { page += 1 } } else { onDone() }
             } label: {
-                Text(page < lastPage ? "Volgende" : "Klaar, naar Instagram")
+                Text(page < lastPage ? "Volgende" : "Naar Instagram")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
@@ -80,7 +86,7 @@ private struct HonestPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("Eerlijk vooraf")
+                Text("Goed om te weten")
                     .font(.largeTitle.weight(.bold))
                 ForEach(ZerophoneTexts.honest, id: \.self) { item in
                     Label {
@@ -123,47 +129,65 @@ struct StartPicker: View {
     }
 }
 
-private struct ScreenTimePage: View {
+/// Wat na de eerste start nog openstaat. Elke regel verdwijnt als hij klaar is of niet hoeft.
+enum SetupStep {
+    static let screenTimeKey = "zerophone.setup.screenTimeDone"
+    static let pinKey = "zerophone.setup.pinDone"
+}
+
+struct ScreenTimeSetupView: View {
+    @AppStorage(SetupStep.screenTimeKey) private var done = false
+    @Environment(\.dismiss) private var dismiss
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Text("Zet de echte app vast")
-                    .font(.largeTitle.weight(.bold))
-                Text("Zonder deze stap tik je uit gewoonte toch op het Instagram-icoon, en daar staan Reels gewoon aan.")
+        List {
+            Section {
                 ScreenTimeSteps()
-                Text(ZerophoneTexts.disclaimer)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+            } footer: {
+                Text("Zonder deze stap tik je uit gewoonte toch op het Instagram-icoon, en daar staan Reels gewoon aan.")
             }
-            .padding(24)
+            Section {
+                Button("Dit heb ik gedaan") { finish() }
+                Button("Niet nodig") { finish() }
+            }
         }
+        .navigationTitle("Zet de echte app vast")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func finish() {
+        done = true
+        dismiss()
     }
 }
 
-private struct PinPage: View {
-    @ObservedObject private var pin = PinStore.shared
-    @ObservedObject private var settings = ZerophoneSettings.shared
+struct PinIntroView: View {
+    @AppStorage(SetupStep.pinKey) private var done = false
+    @Environment(\.dismiss) private var dismiss
     @State private var showSetup = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Text("Pincode op de instellingen")
-                    .font(.largeTitle.weight(.bold))
-                Text("In de instellingen kun je Reels, Verkennen en meer weer openzetten. Dat kan pas na een bedenktijd, en met een pincode kom je er in een zwak moment niet eens bij. Laat bij voorkeur iemand anders de pincode kiezen. Je kunt dit ook later doen.")
-                if pin.hasPin {
-                    Label("Pincode is ingesteld", systemImage: "lock.fill")
-                        .foregroundStyle(.green)
-                } else {
-                    Button("Pincode instellen") { showSetup = true }
-                        .buttonStyle(.bordered)
-                }
+        List {
+            Section {
+                Button("Pincode instellen") { showSetup = true }
+                Button("Niet nodig") { finish() }
+            } footer: {
+                Text("Met een pincode kom je in een zwak moment niet bij de instellingen. Laat hem het liefst door iemand anders kiezen. Je kunt dit later ook in de instellingen doen.")
             }
-            .padding(24)
         }
+        .navigationTitle("Pincode")
+        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showSetup) {
-            PinSetupView { _ in showSetup = false }
+            PinSetupView { set in
+                showSetup = false
+                if set { finish() }
+            }
         }
+    }
+
+    private func finish() {
+        done = true
+        dismiss()
     }
 }
 

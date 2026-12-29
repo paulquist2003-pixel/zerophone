@@ -18,6 +18,8 @@ struct ContentView: View {
     /// Het onderdeel waarvan de bedenktijd om is; de app vraagt of je het nog steeds wilt.
     @State private var question: FilterSection?
     @State private var leftAt: Date?
+    /// Keuze in Privacy: niets van Instagram tonen in de appwisselaar.
+    @AppStorage(PrivacyView.hideKey) private var hideInSwitcher = false
     @State private var showOnboarding = !UserDefaults.standard.bool(forKey: "zerophone.onboardingDone")
 
     var body: some View {
@@ -56,6 +58,7 @@ struct ContentView: View {
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active {
                 checkClock()
+                instagram.retryIfFailed()
                 if let left = leftAt { instagram.returned(afterSeconds: Date().timeIntervalSince(left)) }
                 leftAt = nil
                 UsageStore.shared.begin()
@@ -64,6 +67,9 @@ struct ContentView: View {
                 if phase == .background { leftAt = Date() }
                 UsageStore.shared.end()
             }
+        }
+        .overlay {
+            if hideInSwitcher && scenePhase != .active { StartupView.cover }
         }
         .sheet(item: $question) { section in
             OpenQuestionView(section: section) { question = nil }
@@ -105,21 +111,22 @@ extension ContentView {
 
 struct PlatformScreen: View {
     @ObservedObject var store: WebViewStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
             WebViewContainer(webView: store.webView)
-            if let error = store.loadErrorText {
-                LoadErrorView(text: error) { store.retry() }
+            if let problem = store.loadProblem {
+                LoadErrorView(problem: problem) { store.retry() }
             } else if !store.isReady {
-                StartupView(snapshot: store.resumeSnapshot)
+                StartupView(snapshot: store.resumeSnapshot) { store.retry() }
                     .transition(.opacity)
             }
         }
         .animation(.easeOut(duration: 0.2), value: store.isReady)
         .overlay(alignment: .top) {
             VStack(spacing: 0) {
-                if store.isLoading && store.isReady && store.loadErrorText == nil {
+                if store.isLoading && store.isReady && store.loadProblem == nil {
                     ProgressView(value: min(max(store.progress, 0), 1))
                         .progressViewStyle(.linear)
                 }
@@ -132,7 +139,9 @@ struct PlatformScreen: View {
                         .background(.ultraThinMaterial, in: Capsule())
                         .padding(.top, 8)
                         .padding(.horizontal, 16)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+                        .onTapGesture { store.dismissBanner() }
+                        .accessibilityAddTraits(.isStaticText)
                 }
             }
         }
@@ -145,8 +154,51 @@ struct PlatformScreen: View {
 /// laatste schermafdruk erin, zodat je niet naar een leeg scherm kijkt.
 struct StartupView: View {
     let snapshot: UIImage?
+    let retry: () -> Void
+    /// Na een paar seconden zonder beeld: zeggen dat het lang duurt en een uitweg geven.
+    @State private var slow = false
+    static let slowAfterSeconds: Double = 8
+
+    /// Effen vlak met het merkteken, voor in de appwisselaar.
+    static var cover: some View {
+        ZStack {
+            Color(.systemBackground)
+            Image(systemName: "circle.slash")
+                .font(.system(size: 44, weight: .light))
+                .foregroundStyle(.secondary)
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
 
     var body: some View {
+        content
+            .overlay(alignment: .bottom) {
+                if slow {
+                    VStack(spacing: 12) {
+                        Text("Instagram laden duurt langer dan normaal.")
+                            .font(.subheadline)
+                            .multilineTextAlignment(.center)
+                        Button("Opnieuw proberen") {
+                            slow = false
+                            retry()
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                    .padding(16)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    .padding(.bottom, 32)
+                    .padding(.horizontal, 24)
+                }
+            }
+            .task(id: slow) {
+                guard !slow else { return }
+                try? await Task.sleep(nanoseconds: UInt64(Self.slowAfterSeconds * 1_000_000_000))
+                if !Task.isCancelled { slow = true }
+            }
+    }
+
+    private var content: some View {
         ZStack(alignment: .top) {
             Color(.systemBackground)
             if let snapshot {
@@ -176,21 +228,18 @@ struct StartupView: View {
 
 /// De eerste pagina laadt niet: uitleg en een knop om het opnieuw te proberen.
 struct LoadErrorView: View {
-    let text: String
+    let problem: LoadProblem
     let retry: () -> Void
 
     var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "wifi.exclamationmark")
-                .font(.system(size: 40))
-                .foregroundStyle(.secondary)
-            Text(text)
-                .multilineTextAlignment(.center)
+        ContentUnavailableView {
+            Label(problem.title, systemImage: problem.icon)
+        } description: {
+            Text(problem.text)
+        } actions: {
             Button("Opnieuw", action: retry)
                 .buttonStyle(.borderedProminent)
         }
-        .padding(32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.systemBackground))
     }
 }

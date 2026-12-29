@@ -128,10 +128,21 @@ struct ReminderSection: View {
                                                 set: { on in Task { await reminders.setOn(on) } }))
             if reminders.isOn {
                 ForEach(Array(reminders.times.enumerated()), id: \.offset) { index, minutes in
-                    DatePicker("Moment \(index + 1)", selection: Binding(
-                        get: { Self.date(minutes) },
-                        set: { reminders.setTime(at: index, to: Self.minutes($0)) }),
-                        displayedComponents: .hourAndMinute)
+                    HStack {
+                        DatePicker("Moment \(index + 1)", selection: Binding(
+                            get: { Self.date(minutes) },
+                            set: { reminders.setTime(at: index, to: Self.minutes($0)) }),
+                            displayedComponents: .hourAndMinute)
+                        // Vegen werkt ook, maar is niet te zien en niet voor iedereen te doen.
+                        Button { reminders.removeTimes(at: IndexSet(integer: index)) } label: {
+                            Image(systemName: "minus.circle.fill")
+                                .foregroundStyle(.red)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Verwijder moment \(index + 1)")
+                    }
                 }
                 .onDelete { reminders.removeTimes(at: $0) }
                 if reminders.times.count < ReminderStore.maxTimes {
@@ -147,7 +158,7 @@ struct ReminderSection: View {
         } header: {
             Text("Vaste kijkmomenten")
         } footer: {
-            Text("Een herinnering om je berichten te bekijken. Zerophone kan niet zien of er iets nieuws is. Een moment verwijderen: veeg het naar links.")
+            Text("Een herinnering om je berichten te bekijken. Zerophone kan niet zien of er iets nieuws is.")
         }
         .task { await reminders.refreshPermission() }
     }
