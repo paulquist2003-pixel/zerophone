@@ -137,7 +137,7 @@ struct ReminderSection: View {
                                                 set: { on in Task { await reminders.setOn(on) } }))
             if reminders.isOn {
                 ForEach(Array(reminders.times.enumerated()), id: \.offset) { index, minutes in
-                    HStack {
+                    AdaptiveRow {
                         DatePicker("Moment \(index + 1)", selection: Binding(
                             get: { Self.date(minutes) },
                             set: { reminders.setTime(at: index, to: Self.minutes($0)) }),
@@ -170,6 +170,10 @@ struct ReminderSection: View {
             Text("Een herinnering om je berichten te bekijken. Zerophone kan niet zien of er iets nieuws is.")
         }
         .task { await reminders.refreshPermission() }
+        // Zonder toestemming springt de schakelaar terug; VoiceOver hoort anders niet waarom.
+        .onChange(of: reminders.denied) { _, denied in
+            if denied { VoiceOver.say(String(localized: "Meldingen staan uit voor Zerophone.")) }
+        }
     }
 
     static func date(_ minutes: Int) -> Date {

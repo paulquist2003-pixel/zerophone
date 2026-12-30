@@ -656,8 +656,11 @@ final class WebViewStore: NSObject, ObservableObject {
         bannerText = text
         AccessibilityNotification.Announcement(text).post()   // VoiceOver ziet de melding anders niet
         bannerTask?.cancel()
+        // Met VoiceOver of grote letters kost lezen meer tijd.
+        let slowReading = UIAccessibility.isVoiceOverRunning
+            || UIApplication.shared.preferredContentSizeCategory.isAccessibilityCategory
         bannerTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            try? await Task.sleep(nanoseconds: slowReading ? 10_000_000_000 : 4_000_000_000)
             guard !Task.isCancelled else { return }
             self?.bannerText = nil
         }
@@ -738,6 +741,7 @@ extension WebViewStore: WKScriptMessageHandler {
             }
         case "feedEnd":
             StatsStore.shared.record(.feedEnd)
+            if let text = currentRules?.feedFilter?.endText { VoiceOver.say(text) }
         case "ready":
             markReady()
         case "searchFallback":

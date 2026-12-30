@@ -25,7 +25,9 @@ struct ZerophoneTab: View {
                             Text("Het filter herkent Instagram niet goed meer. Waarschijnlijk is de site veranderd en komen er dingen door. Open Problemen oplossen en deel de controle.")
                         } icon: {
                             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                                .accessibilityHidden(true)
                         }
+                        .labelStyle(.adaptive)
                     }
                 }
 
@@ -34,19 +36,23 @@ struct ZerophoneTab: View {
                         if !screenTimeDone {
                             NavigationLink { ScreenTimeSetupView() } label: {
                                 Label("Zet de echte app vast", systemImage: "hourglass")
+                                    .labelStyle(.adaptive)
                             }
                         }
                         if needsPin {
                             NavigationLink { PinIntroView() } label: {
                                 Label("Pincode op de instellingen", systemImage: "lock")
+                                    .labelStyle(.adaptive)
                             }
                         }
                     }
                 }
 
                 Section {
-                    StatRow(title: "Vandaag", value: Self.duration(usage.todayMinutes()))
-                    StatRow(title: "Gemiddeld per dag (7 dagen)", value: Self.duration(usage.weekAverageMinutes()))
+                    StatRow(title: "Vandaag", value: Self.duration(usage.todayMinutes()),
+                            spoken: Self.spoken(usage.todayMinutes()))
+                    StatRow(title: "Gemiddeld per dag (7 dagen)", value: Self.duration(usage.weekAverageMinutes()),
+                            spoken: Self.spoken(usage.weekAverageMinutes()))
                     NavigationLink {
                         StoppedView()
                     } label: {
@@ -64,6 +70,7 @@ struct ZerophoneTab: View {
                     } label: {
                         Label(settings.hasPin ? "Instellingen (met pincode)" : "Instellingen",
                               systemImage: settings.hasPin ? "lock.fill" : "gearshape")
+                            .labelStyle(.adaptive)
                     }
                 }
 
@@ -122,6 +129,11 @@ struct ZerophoneTab: View {
         if minutes < 60 { return "\(minutes) min" }
         return "\(minutes / 60) u \(minutes % 60) min"
     }
+
+    /// Voluit, want VoiceOver leest "2 u 5 min" als losse letters.
+    private static func spoken(_ minutes: Int) -> String {
+        Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .wide))
+    }
 }
 
 /// Wat er is tegengehouden, per dag en per onderdeel.
@@ -138,6 +150,8 @@ private struct StoppedView: View {
                 if stats.weekTotal > 0 {
                     Chart(stats.lastDays(7)) { day in
                         BarMark(x: .value("Dag", day.label), y: .value("Keer", day.count))
+                            .accessibilityLabel(day.name)
+                            .accessibilityValue("\(day.count) keer tegengehouden")
                     }
                     .frame(height: 120)
                     .padding(.vertical, 4)
@@ -167,6 +181,7 @@ private struct HelpView: View {
             Section("Goed om te weten") {
                 ForEach(ZerophoneTexts.honest, id: \.self) { item in
                     Label(item.text, systemImage: item.icon)
+                        .labelStyle(.adaptive)
                 }
             }
             Section("Inloggen") {
@@ -244,7 +259,7 @@ private struct TroubleshootView: View {
                 ForEach(HealthArea.allCases, id: \.self) { area in
                     StatRow(title: area.label, value: health.state(area).label)
                 }
-                ShareLink(item: report) { Label("Deel controle", systemImage: "square.and.arrow.up") }
+                ShareLink(item: report) { Label("Deel controle", systemImage: "square.and.arrow.up").labelStyle(.adaptive) }
                     .disabled(report.isEmpty)
             } header: {
                 Text("Filtercontrole")
@@ -278,9 +293,10 @@ private struct TroubleshootView: View {
 private struct StatRow: View {
     let title: String
     let value: String
+    var spoken: String?
 
     var body: some View {
         // Zet de waarde bij grote letters vanzelf onder de titel, en VoiceOver leest ze samen voor.
-        LabeledContent(title) { Text(value).monospacedDigit() }
+        LabeledContent(title) { Text(value).monospacedDigit().accessibilityLabel(spoken ?? value) }
     }
 }

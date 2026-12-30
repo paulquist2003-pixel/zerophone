@@ -856,6 +856,9 @@ async function testFeedEnd() {
   check('eindkaart staat in de pagina met de tekst uit de regels', !!card() && card().textContent === RULES.platforms.instagram.feedFilter.endText && card().style.display === 'block', card() && card().outerHTML);
   check('eindkaart hangt buiten body (niet in de boom van de site)', card().parentElement === d.documentElement);
   check('precies één feedEnd-bericht', env.byType('feedEnd').length === 1, env.messages);
+  check('kaarten volgen de tekstgrootte van iOS, met een maximum', card().children.length === 1 && card().firstChild.tagName === 'SPAN' &&
+    /#sv-feed-end\{[^}]*font:-apple-system-headline/.test(d.getElementById('sv-style').textContent) &&
+    /#sv-gate-card span\{font-size:min\(1em,28px\)\}/.test(d.getElementById('sv-style').textContent));
   check('css voor de eindkaart aanwezig', /#sv-feed-end\{position:fixed/.test(d.getElementById('sv-style').textContent));
 
   // Nog meer voorgestelde posts: blijft één blok, geen tweede bericht

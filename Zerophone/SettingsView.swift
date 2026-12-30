@@ -15,7 +15,11 @@ struct SettingsGate: View {
                 SettingsView()
             } else {
                 NavigationStack {
-                    PinGateView { unlocked = true }
+                    PinGateView {
+                        unlocked = true
+                        // Het scherm wisselt: VoiceOver begint weer bovenaan.
+                        UIAccessibility.post(notification: .screenChanged, argument: nil)
+                    }
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
                             ToolbarItem(placement: .cancellationAction) {
@@ -60,13 +64,15 @@ struct SettingsView: View {
                         }
                     }
                     if let pending = settings.pendingDelay {
-                        HStack {
-                            Text("Wordt \(SettingsView.delayLabel(pending.hours)) op \(pending.date.formatted(date: .abbreviated, time: .shortened))")
+                        AdaptiveRow {
+                            Text(SettingsView.delayStatus(pending.hours, pending.date))
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                             Spacer()
                             Button { settings.cancelPendingDelay() } label: { SmallAction("Annuleer") }
                                 .buttonStyle(.borderless)
+                                .accessibilityLabel("Annuleer kortere bedenktijd")
+                                .accessibilityInputLabels([Text("Annuleer")])
                         }
                     }
                 } header: {
@@ -90,6 +96,12 @@ struct SettingsView: View {
 
                 Section("Statistieken") {
                     Button("Statistieken wissen", role: .destructive) { confirmResetStats = true }
+                }
+            }
+            // De keuze springt terug tot de bedenktijd om is; VoiceOver hoort anders niet waarom.
+            .onChange(of: settings.pendingDelay?.date) { _, date in
+                if let date, let pending = settings.pendingDelay {
+                    VoiceOver.say(SettingsView.delayStatus(pending.hours, date))
                 }
             }
             .navigationTitle("Instellingen")
@@ -118,6 +130,10 @@ struct SettingsView: View {
 extension SettingsView {
     static func delayLabel(_ hours: Int) -> String {
         hours == 0 ? "Geen" : "\(hours) uur"
+    }
+
+    static func delayStatus(_ hours: Int, _ date: Date) -> String {
+        String(localized: "Wordt \(delayLabel(hours)) op \(date.formatted(date: .abbreviated, time: .shortened))")
     }
 }
 
@@ -150,28 +166,40 @@ private struct SectionToggleRow: View {
                     .foregroundStyle(.secondary)
             }
             if settings.awaitsAnswer(section) {
-                HStack {
+                AdaptiveRow {
                     Text("Je bedenktijd is om")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     Spacer()
                     Button { asking = true } label: { SmallAction("Kies") }
                         .buttonStyle(.borderless)
+                        .accessibilityLabel("Kies of \(section.openName) opengaat")
+                        .accessibilityInputLabels([Text("Kies")])
                 }
             } else if let date = settings.pendingDate(section) {
-                HStack {
-                    Text("Nog dicht. Je kunt kiezen vanaf \(date.formatted(date: .abbreviated, time: .shortened))")
+                AdaptiveRow {
+                    Text(Self.waiting(until: date))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     Spacer()
                     Button { settings.cancelPending(section) } label: { SmallAction("Annuleer") }
                         .buttonStyle(.borderless)
+                        .accessibilityLabel("Annuleer openzetten van \(section.openName)")
+                        .accessibilityInputLabels([Text("Annuleer")])
                 }
             }
+        }
+        // De schakelaar springt terug naar aan; VoiceOver hoort anders niet waarom.
+        .onChange(of: settings.pendingDate(section)) { _, date in
+            if let date { VoiceOver.say(Self.waiting(until: date)) }
         }
         .sheet(isPresented: $asking) {
             OpenQuestionView(section: section) { asking = false }
         }
+    }
+
+    private static func waiting(until date: Date) -> String {
+        String(localized: "Nog dicht. Je kunt kiezen vanaf \(date.formatted(date: .abbreviated, time: .shortened))")
     }
 }
 
@@ -179,6 +207,7 @@ private struct SectionToggleRow: View {
 struct OpenQuestionView: View {
     let section: FilterSection
     let onDone: () -> Void
+    @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
         ScrollView {
@@ -204,7 +233,7 @@ struct OpenQuestionView: View {
             .controlSize(.large)
             .padding(24)
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents(size.isAccessibilitySize ? [.large] : [.medium, .large])
     }
 
     private func choose(_ choice: OpenChoice) {

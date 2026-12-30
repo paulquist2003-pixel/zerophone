@@ -125,6 +125,8 @@ struct PlatformScreen: View {
     var body: some View {
         ZStack {
             WebViewContainer(webView: store.webView)
+                // Zolang er een eigen scherm overheen ligt, moet VoiceOver niet bij de site eronder komen.
+                .accessibilityHidden(!store.isReady || store.loadProblem != nil)
             if let problem = store.loadProblem {
                 LoadErrorView(problem: problem) { store.retry() }
             } else if !store.isReady {
@@ -138,6 +140,7 @@ struct PlatformScreen: View {
                 if store.isLoading && store.isReady && store.loadProblem == nil {
                     ProgressView(value: min(max(store.progress, 0), 1))
                         .progressViewStyle(.linear)
+                        .accessibilityLabel("Pagina laden")
                 }
                 if let text = store.bannerText {
                     Text(text)
@@ -145,12 +148,13 @@ struct PlatformScreen: View {
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
-                        .background(.ultraThinMaterial, in: Capsule())
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
                         .padding(.top, 8)
                         .padding(.horizontal, 16)
                         .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
                         .onTapGesture { store.dismissBanner() }
                         .accessibilityAddTraits(.isStaticText)
+                        .accessibilityHint("Dubbeltik om te sluiten")
                 }
             }
         }
@@ -203,7 +207,9 @@ struct StartupView: View {
             .task(id: slow) {
                 guard !slow else { return }
                 try? await Task.sleep(nanoseconds: UInt64(Self.slowAfterSeconds * 1_000_000_000))
-                if !Task.isCancelled { slow = true }
+                guard !Task.isCancelled else { return }
+                slow = true
+                VoiceOver.say(String(localized: "Instagram laden duurt langer dan normaal."))
             }
     }
 
@@ -241,15 +247,18 @@ struct LoadErrorView: View {
     let retry: () -> Void
 
     var body: some View {
-        ContentUnavailableView {
-            Label(problem.title, systemImage: problem.icon)
-        } description: {
-            Text(problem.text)
-        } actions: {
-            Button("Opnieuw", action: retry)
-                .buttonStyle(.borderedProminent)
+        CenteredScroll {
+            ContentUnavailableView {
+                Label(problem.title, systemImage: problem.icon)
+            } description: {
+                Text(problem.text)
+            } actions: {
+                Button("Opnieuw", action: retry)
+                    .buttonStyle(.borderedProminent)
+            }
         }
         .background(Color(.systemBackground))
+        .onAppear { VoiceOver.say(problem.title) }
     }
 }
 

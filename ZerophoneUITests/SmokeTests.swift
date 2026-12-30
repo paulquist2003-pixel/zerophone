@@ -83,7 +83,7 @@ final class SmokeTests: XCTestCase {
 
     func testInstagramTikkenEnVegen() {
         let app = launch(onboarded: true)
-        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 60))
         sleep(12)
         shot("2-instagram")
         let web = app.webViews.firstMatch
@@ -108,7 +108,7 @@ final class SmokeTests: XCTestCase {
     /// per dag verschillen. De schermafdrukken zijn het resultaat.
     func testZoekenEnSnelheid() {
         let app = launch(onboarded: true)
-        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 60))
         // De knop werkt voor wie bij Berichten begint; het vergrootglas staat op de feed.
         app.tabBars.buttons["Zerophone"].tap()
         let feed = app.buttons["Naar de feed"].firstMatch

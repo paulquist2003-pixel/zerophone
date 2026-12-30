@@ -37,16 +37,24 @@ enum ZerophoneTexts {
 struct OnboardingView: View {
     let onDone: () -> Void
     @State private var page = 0
+    /// VoiceOver gaat mee naar de titel van de nieuwe pagina; anders blijft hij op de knop staan.
+    @AccessibilityFocusState private var focusedPage: Int?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let lastPage = 2
 
     var body: some View {
         VStack(spacing: 0) {
             TabView(selection: $page) {
-                WelcomePage().tag(0)
-                HonestPage().tag(1)
-                StartPage().tag(2)
+                WelcomePage(focus: $focusedPage).tag(0)
+                HonestPage(focus: $focusedPage).tag(1)
+                StartPage(focus: $focusedPage).tag(2)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            .task(id: page) {
+                guard page > 0 || focusedPage != nil else { return }   // bij het openen kiest iOS zelf
+                try? await Task.sleep(nanoseconds: 500_000_000)        // tot de pagina er staat
+                if !Task.isCancelled { focusedPage = page }
+            }
 
             // Eigen bolletjes onder de tekst: die van iOS vallen er bij grote letters overheen.
             HStack(spacing: 8) {
@@ -58,10 +66,18 @@ struct OnboardingView: View {
             }
             .padding(.vertical, 12)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Pagina \(page + 1) van \(lastPage + 1)")
+            .accessibilityLabel("Pagina")
+            .accessibilityValue("\(page + 1) van \(lastPage + 1)")
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: go(to: min(page + 1, lastPage))
+                case .decrement: go(to: max(page - 1, 0))
+                @unknown default: break
+                }
+            }
 
             Button {
-                if page < lastPage { withAnimation { page += 1 } } else { onDone() }
+                if page < lastPage { go(to: page + 1) } else { onDone() }
             } label: {
                 Text(page < lastPage ? "Volgende" : "Naar Instagram")
                     .frame(maxWidth: .infinity)
@@ -73,14 +89,33 @@ struct OnboardingView: View {
         }
         .interactiveDismissDisabled()
     }
+
+    private func go(to new: Int) {
+        withAnimation(reduceMotion ? nil : .default) { page = new }
+    }
+}
+
+/// Titel van een pagina: een kop voor VoiceOver, en de plek waar hij op een nieuwe pagina begint.
+private struct PageTitle: View {
+    let text: String
+    let page: Int
+    let focus: AccessibilityFocusState<Int?>.Binding
+
+    var body: some View {
+        Text(text)
+            .font(.largeTitle.weight(.bold))
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityFocused(focus, equals: page)
+    }
 }
 
 private struct WelcomePage: View {
+    let focus: AccessibilityFocusState<Int?>.Binding
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("Welkom bij Zerophone")
-                    .font(.largeTitle.weight(.bold))
+                PageTitle(text: "Welkom bij Zerophone", page: 0, focus: focus)
                 Text("Je vrienden blijven. De eindeloze video's niet.")
                     .font(.title3)
                 ListBlock(title: "Blijft", items: ZerophoneTexts.keeps, icon: "checkmark.circle.fill", tint: .green)
@@ -92,17 +127,20 @@ private struct WelcomePage: View {
 }
 
 private struct HonestPage: View {
+    let focus: AccessibilityFocusState<Int?>.Binding
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("Goed om te weten")
-                    .font(.largeTitle.weight(.bold))
+                PageTitle(text: "Goed om te weten", page: 1, focus: focus)
                 ForEach(ZerophoneTexts.honest, id: \.self) { item in
                     Label {
                         Text(item.text)
                     } icon: {
                         Image(systemName: item.icon).foregroundStyle(.secondary).frame(minWidth: 28)
+                            .accessibilityHidden(true)
                     }
+                    .labelStyle(.adaptive)
                 }
             }
             .padding(24)
@@ -111,14 +149,20 @@ private struct HonestPage: View {
 }
 
 private struct StartPage: View {
+    let focus: AccessibilityFocusState<Int?>.Binding
+    @Environment(\.dynamicTypeSize) private var size
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("Waar wil je beginnen?")
-                    .font(.largeTitle.weight(.bold))
+                PageTitle(text: "Waar wil je beginnen?", page: 2, focus: focus)
                 Text("Met Berichten lees je wat je vrienden stuurden en ben je zo weer weg. Je feed blijft gewoon bereikbaar. Je kunt dit altijd wijzigen in de tab Zerophone.")
-                StartPicker()
-                    .pickerStyle(.segmented)
+                if size.isAccessibilitySize {
+                    StartChoices()   // de letters in een segmented control groeien niet mee
+                } else {
+                    StartPicker()
+                        .pickerStyle(.segmented)
+                }
                 LoginHelp()
                     .padding(.top, 12)
             }
@@ -133,11 +177,14 @@ struct LoginHelp: View {
         Label {
             VStack(alignment: .leading, spacing: 4) {
                 Text(ZerophoneTexts.loginTitle).font(.headline)
+                    .accessibilityAddTraits(.isHeader)
                 Text(ZerophoneTexts.loginHelp)
             }
         } icon: {
             Image(systemName: "person.badge.key").foregroundStyle(.secondary).frame(minWidth: 28)
+                .accessibilityHidden(true)
         }
+        .labelStyle(.adaptive)
     }
 }
 
@@ -151,6 +198,34 @@ struct StartPicker: View {
             Text("Berichten").tag(true)
             Text("Feed").tag(false)
         }
+    }
+}
+
+/// Dezelfde keuze als `StartPicker`, met grote tekst onder elkaar.
+private struct StartChoices: View {
+    @ObservedObject private var settings = ZerophoneSettings.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            choice("Berichten", messages: true)
+            choice("Feed", messages: false)
+        }
+    }
+
+    private func choice(_ title: String, messages: Bool) -> some View {
+        let selected = settings.startInMessages == messages
+        return Button { settings.setStartInMessages(messages) } label: {
+            HStack(spacing: 12) {
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(selected ? Color.accentColor : Color.secondary)
+                    .accessibilityHidden(true)
+                Text(title)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -220,12 +295,13 @@ struct ScreenTimeSteps: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             ForEach(Array(ZerophoneTexts.screenTimeSteps.enumerated()), id: \.offset) { index, step in
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                AdaptiveRow(alignment: .firstTextBaseline, spacing: 12) {
                     Text("\(index + 1)")
                         .font(.headline)
-                        .frame(width: 24)
+                        .frame(minWidth: 24)
                     Text(step)
                 }
+                .accessibilityElement(children: .combine)   // nummer en stap in één keer voorlezen
             }
         }
     }
@@ -236,16 +312,20 @@ struct ListBlock: View {
     let items: [String]
     let icon: String
     let tint: Color
+    @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: size.isAccessibilitySize ? 16 : 8) {
             Text(title).font(.headline)
+                .accessibilityAddTraits(.isHeader)
             ForEach(items, id: \.self) { item in
                 Label {
                     Text(item)
                 } icon: {
                     Image(systemName: icon).foregroundStyle(tint)
+                        .accessibilityHidden(true)
                 }
+                .labelStyle(.adaptive)
             }
         }
     }

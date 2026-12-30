@@ -101,13 +101,15 @@
     'a,img,button,[role="button"]{-webkit-user-select:none!important;user-select:none!important}',
     // Eindkaart van de feed (zie 2c).
     '#sv-feed-end{position:fixed;left:16px;right:16px;z-index:2147483000;display:none;padding:18px 16px;border-radius:16px;' +
-      'text-align:center;font:600 16px/1.35 -apple-system,system-ui,sans-serif;pointer-events:none;background:#efefef;color:#111}',
+      'text-align:center;font:600 16px/1.35 -apple-system,system-ui,sans-serif;font:-apple-system-headline;line-height:1.35;pointer-events:none;background:#efefef;color:#111}',
     '@media (prefers-color-scheme:dark){#sv-feed-end{background:#262626;color:#f5f5f5}}',
     // Uitleg op een afgeschermd profiel (zie 3). Boven de onderbalk van de site.
     '#sv-gate-card{position:fixed;left:16px;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:2147483000;' +
-      'padding:14px 16px;border-radius:16px;text-align:center;font:500 15px/1.35 -apple-system,system-ui,sans-serif;' +
+      'padding:14px 16px;border-radius:16px;text-align:center;font:500 15px/1.35 -apple-system,system-ui,sans-serif;font:-apple-system-subheadline;line-height:1.35;' +
       'pointer-events:none;background:#efefef;color:#111}',
-    '@media (prefers-color-scheme:dark){#sv-gate-card{background:#262626;color:#f5f5f5}}'
+    '@media (prefers-color-scheme:dark){#sv-gate-card{background:#262626;color:#f5f5f5}}',
+    // De letters volgen de tekstgrootte van iOS (-apple-system-...), tot de kaart niet meer past.
+    '#sv-feed-end span,#sv-gate-card span{font-size:min(1em,28px)}'
   ];
   var staticCss = baseCss.concat(cfg.hideSelectors.map(function (s) {
     return s + '{display:none!important}';
@@ -281,6 +283,13 @@
     s.setProperty('overflow', 'hidden', 'important');
   }
 
+  // In een span: alleen zo kan de letter van de kaart meegroeien en toch een maximum hebben.
+  function setCardText(card, text) {
+    var span = document.createElement('span');
+    span.textContent = text;
+    card.appendChild(span);
+  }
+
   function hideEndCard() {
     if (feedEnd.card) feedEnd.card.style.display = 'none';
   }
@@ -291,7 +300,7 @@
       c = document.createElement('div');
       c.id = 'sv-feed-end';
       c.setAttribute('role', 'status');
-      c.textContent = ff.endText || '';
+      setCardText(c, ff.endText || '');
       feedEnd.card = c;
     }
     if (!c.isConnected) document.documentElement.appendChild(c);
@@ -399,7 +408,7 @@
       c = document.createElement('div');
       c.id = 'sv-gate-card';
       c.setAttribute('role', 'status');
-      c.textContent = fg.message;
+      setCardText(c, fg.message);
       gate.card = c;
     }
     if (!c.isConnected) document.documentElement.appendChild(c);

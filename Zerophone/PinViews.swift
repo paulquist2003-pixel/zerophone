@@ -12,13 +12,28 @@ struct PinPadView: View {
     let onComplete: (String) -> Void
 
     @State private var digits = ""
+    @Environment(\.dynamicTypeSize) private var size
     private let length = 4
 
     var body: some View {
-        VStack(spacing: 28) {
+        CenteredScroll { pad }
+            .dynamicTypeSize(...DynamicTypeSize.accessibility3)   // ruim 200%; groter past het cijfer niet in de toets
+            .sensoryFeedback(.error, trigger: errors)
+            .onChange(of: errors) { _, _ in
+                if let message { VoiceOver.say(message) }
+            }
+            // Bij een nieuwe pincode verandert alleen de titel; zonder dit merkt VoiceOver dat niet.
+            .onChange(of: title) { _, new in
+                if message == nil { VoiceOver.say(new) }
+            }
+    }
+
+    private var pad: some View {
+        VStack(spacing: size.isAccessibilitySize ? 16 : 28) {
             Text(title)
                 .font(.title2.weight(.semibold))
                 .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
 
             HStack(spacing: 16) {
                 ForEach(0..<length, id: \.self) { index in
@@ -33,10 +48,11 @@ struct PinPadView: View {
             .accessibilityLabel("\(digits.count) van \(length) cijfers ingevoerd")
 
             Text(message ?? " ")
-                .font(.footnote)
+                .font(.subheadline.weight(.semibold))   // vet: rood haalt op wit anders te weinig contrast
                 .foregroundStyle(.red)
                 .multilineTextAlignment(.center)
-                .frame(minHeight: 36)
+                .frame(minHeight: 40)
+                .accessibilityHidden(message == nil)
 
             VStack(spacing: 14) {
                 ForEach([["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"]], id: \.self) { row in
@@ -48,7 +64,9 @@ struct PinPadView: View {
                     Color.clear.frame(width: 72, height: 72)
                     key("0")
                     Button {
-                        if !digits.isEmpty { digits.removeLast() }
+                        guard !digits.isEmpty else { return }
+                        digits.removeLast()
+                        sayCount()
                     } label: {
                         Image(systemName: "delete.left")
                             .font(.title2)
@@ -62,12 +80,6 @@ struct PinPadView: View {
             .opacity(locked ? 0.35 : 1)
         }
         .padding()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)   // de toetsen hebben een vaste maat
-        .sensoryFeedback(.error, trigger: errors)
-        .onChange(of: errors) { _, _ in
-            if let message { AccessibilityNotification.Announcement(message).post() }
-        }
     }
 
     private func key(_ digit: String) -> some View {
@@ -89,7 +101,13 @@ struct PinPadView: View {
             let code = digits
             digits = ""
             onComplete(code)
+        } else {
+            sayCount()
         }
+    }
+
+    private func sayCount() {
+        VoiceOver.say(String(localized: "\(digits.count) van \(length) cijfers ingevoerd"))
     }
 }
 
@@ -128,6 +146,8 @@ struct PinGateView: View {
                 Text("De pincode vervalt op \(date.formatted(date: .abbreviated, time: .shortened)).")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal)
                 Button("Verzoek intrekken") { settings.cancelPinReset() }
                     .font(.footnote)
                     .padding(.vertical, 12)
@@ -137,6 +157,7 @@ struct PinGateView: View {
                     .padding(.vertical, 12)
             }
         }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility3)
         .confirmationDialog("De pincode vervalt over \(settings.pinResetHours) uur. Tot die tijd blijven de instellingen op slot.",
                             isPresented: $confirmReset, titleVisibility: .visible) {
             Button("Reset aanvragen") { settings.requestPinReset() }

@@ -25,6 +25,8 @@ enum StopKind: String, CaseIterable {
 struct DayCount: Identifiable {
     let id: String
     let label: String
+    /// Hele naam van de dag, om voor te lezen.
+    let name: String
     let count: Int
 }
 
@@ -80,6 +82,7 @@ final class StatsStore: ObservableObject {
             let key = Self.dayString(date)
             return DayCount(id: key,
                             label: date.formatted(.dateTime.weekday(.abbreviated)),
+                            name: date.formatted(.dateTime.weekday(.wide)),
                             count: perDay[key] ?? 0)
         }
     }
