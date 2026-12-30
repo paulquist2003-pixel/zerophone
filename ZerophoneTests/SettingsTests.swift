@@ -255,8 +255,13 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(UsageStore.averageMinutes([day(0): 600, day(1): 1800], running: 0, now: now), 20)
         XCTAssertEqual(UsageStore.averageMinutes([day(0): 4200, day(30): 9000], running: 0, now: now), 10)
     }
+}
 
-    // MARK: Opslag
+/// Opslag van de instellingen, en wat een terugkeer in de app moet overleven.
+@MainActor
+final class StorageTests: XCTestCase {
+    private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+    private func after(hours: Double) -> Date { t0.addingTimeInterval(hours * 3600) }
 
     private func storage(_ read: KeychainBox.ReadResult, _ written: @escaping (Data) -> Bool = { _ in true }) -> StateStorage {
         let name = "test.opslag"
