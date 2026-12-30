@@ -38,6 +38,21 @@ final class SafariTests: XCTestCase {
         for _ in 0..<2 { _ = tap(safari, ["Continue", "Not Now", "Close"], 2) }
     }
 
+    /// Instellingen > Apps > Safari > Extensies > Zerophone.
+    private func openByHand() {
+        shot("3a-knop-niet-direct")
+        settings.terminate()
+        settings.launch()
+        for step in ["Apps", "Safari", "Extensions", "Zerophone"] {
+            let row = settings.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", step, step + ",")).firstMatch
+            for _ in 0..<8 where !(row.exists && row.isHittable) { settings.swipeUp() }
+            print("PROEF met de hand: \(step) \(row.exists)")
+            guard row.exists else { return }
+            row.tap()
+            sleep(3)
+        }
+    }
+
     private var addressText: String {
         let field = safari.descendants(matching: .any).matching(NSPredicate(format: "identifier CONTAINS 'Address' OR label == 'Address'")).firstMatch
         return field.exists ? "\(field.value ?? "") \(field.label)" : "geen adresbalk"
@@ -52,9 +67,18 @@ final class SafariTests: XCTestCase {
         shot("2-safari-zonder-extensie")
         print("PROEF zonder extensie: \(addressText)")
 
-        app.activate()
-        app.buttons["Zet aan in Safari"].tap()
-        sleep(6)
+        // Koud gestart kwam Instellingen op het beginscherm uit (gezien op iOS 27.2): eerst opwarmen.
+        settings.activate()
+        sleep(10)
+        for poging in 1...2 {
+            app.activate()
+            app.buttons["Zet aan in Safari"].tap()
+            if settings.switches.firstMatch.waitForExistence(timeout: 15) {
+                print("PROEF knop opent de extensie, poging \(poging)")
+                break
+            }
+        }
+        if !settings.switches.firstMatch.exists { openByHand() }
         shot("3-instellingen")
         log("instellingen", settings)
         let toggle = settings.switches.firstMatch
