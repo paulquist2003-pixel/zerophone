@@ -7,6 +7,8 @@ struct PinPadView: View {
     var message: String?
     /// Gaat omhoog bij elke fout, ook als de tekst gelijk blijft: trilling en VoiceOver.
     var errors = 0
+    /// Tijdens een wachttijd doen de toetsen niets.
+    var locked = false
     let onComplete: (String) -> Void
 
     @State private var digits = ""
@@ -56,6 +58,8 @@ struct PinPadView: View {
                     .accessibilityLabel("Wis laatste cijfer")
                 }
             }
+            .disabled(locked)
+            .opacity(locked ? 0.35 : 1)
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -100,19 +104,26 @@ struct PinGateView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PinPadView(title: "Pincode voor de instellingen", message: message, errors: errors) { code in
-                switch pin.verify(code) {
-                case .ok:
-                    settings.cancelPinReset()   // de pincode is dus niet vergeten
-                    onUnlock()
-                case .wrong(let left):
-                    errors += 1
-                    message = "Onjuiste pincode. Nog \(left) \(left == 1 ? "poging" : "pogingen")."
-                case .locked(let seconds):
-                    errors += 1
-                    message = "Te veel pogingen. Probeer het over \(Self.wait(seconds)) opnieuw."
+            // Elke seconde opnieuw, zodat de wachttijd zichtbaar aftelt.
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let wait = Int(settings.pinLockRemaining(now: context.date).rounded(.up))
+                PinPadView(title: "Pincode voor de instellingen",
+                           message: wait > 0 ? "Te veel pogingen. Probeer het over \(Self.wait(wait)) opnieuw." : message,
+                           errors: errors, locked: wait > 0) { code in
+                    switch pin.verify(code) {
+                    case .ok:
+                        settings.cancelPinReset()   // de pincode is dus niet vergeten
+                        onUnlock()
+                    case .wrong(let left):
+                        errors += 1
+                        message = "Onjuiste pincode. Nog \(left) \(left == 1 ? "poging" : "pogingen")."
+                    case .locked:
+                        errors += 1
+                        message = nil
+                    }
                 }
             }
+            .onAppear { settings.capPinLock() }
             if let date = settings.pinResetDate {
                 Text("De pincode vervalt op \(date.formatted(date: .abbreviated, time: .shortened)).")
                     .font(.footnote)

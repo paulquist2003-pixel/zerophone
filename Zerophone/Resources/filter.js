@@ -28,6 +28,9 @@
   document.addEventListener('click', function (e) {
     if (e.isTrusted) post({ type: 'tap' });
   }, true);
+  // Tussenpagina's en hulppagina's van het platform zijn niet de site zelf: l.instagram.com/ is
+  // geen feed, en een controle daar zou onterecht "niet herkend" melden.
+  if ((env.otherHosts || []).indexOf((location.hostname || '').toLowerCase()) >= 0) return;
   // Op een host die alleen voor bepaalde paden mag (inloggen via facebook.com) doet het filter
   // niets: de regels zijn voor de site zelf geschreven. Swift bewaakt daar de paden.
   if (cfg.hostPathAllow) {

@@ -18,6 +18,8 @@ struct ContentView: View {
     @State private var showSettings = false
     /// Het onderdeel waarvan de bedenktijd om is; de app vraagt of je het nog steeds wilt.
     @State private var question: FilterSection?
+    /// Het onderdeel in de vraag die nu open staat of net is weggeveegd.
+    @State private var asked: FilterSection?
     @State private var leftAt: Date?
     /// Keuze in Privacy: niets van Instagram tonen in de appwisselaar.
     @AppStorage(PrivacyView.hideKey) private var hideInSwitcher = false
@@ -69,6 +71,8 @@ struct ContentView: View {
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active {
+                reminders.reload()
+                if showOnboarding, UserDefaults.standard.bool(forKey: "zerophone.onboardingDone") { showOnboarding = false }
                 checkClock()
                 instagram.retryIfFailed()
                 if let left = leftAt { instagram.returned(afterSeconds: Date().timeIntervalSince(left)) }
@@ -83,7 +87,11 @@ struct ContentView: View {
         .overlay {
             if hideInSwitcher && scenePhase != .active { StartupView.cover }
         }
-        .sheet(item: $question) { section in
+        .sheet(item: $question, onDismiss: {
+            // Weggeveegd is "nu niet": niet bij elke terugkeer opnieuw aandringen.
+            if let asked { settings.postponeQuestion(asked) }
+            asked = nil
+        }) { section in
             OpenQuestionView(section: section) { question = nil }
         }
         .fullScreenCover(isPresented: $showOnboarding) {
@@ -110,7 +118,8 @@ extension ContentView {
             return
         }
         #endif
-        question = settings.question()
+        question = settings.questionToAsk()
+        asked = question
     }
 
     /// Nog eens op de open tab tikken roept de setter aan met dezelfde waarde: dan naar boven.

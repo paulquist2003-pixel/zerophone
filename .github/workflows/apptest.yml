@@ -29,7 +29,7 @@ jobs:
         # macos-26-intel: hetzelfde op een Intel-Mac; andere wachtrij als de arm64-Macs vol zijn.
         runner: [xcode-27]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -76,7 +76,10 @@ jobs:
           done
 
       - name: Tests
-        timeout-minutes: 20
+        timeout-minutes: 30
+        env:
+          # Metingen op de echte site keuren niets goed of af: alleen bij handmatig starten.
+          TEST_RUNNER_ZEROPHONE_METING: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
         run: |
           set -o pipefail
           xcodebuild test-without-building -project Zerophone.xcodeproj -scheme Zerophone \

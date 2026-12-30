@@ -22,7 +22,7 @@ function check(name, cond, detail) {
 
 // ---------- omgeving ----------
 
-function makeEnv({ platform = 'instagram', url, html = '', lockZoom = true, head = '' }) {
+function makeEnv({ platform = 'instagram', url, html = '', lockZoom = true, head = '', otherHosts }) {
   const messages = [];
   const ios = [];
   const vc = new VirtualConsole();
@@ -41,7 +41,7 @@ function makeEnv({ platform = 'instagram', url, html = '', lockZoom = true, head
     disconnect() { this.targets.clear(); }
   };
   w.__SV_CONFIG = JSON.parse(JSON.stringify(RULES.platforms[platform]));
-  w.__SV_ENV = { lockZoom };
+  w.__SV_ENV = { lockZoom, otherHosts };
   let walkers = 0;
   const origTW = w.document.createTreeWalker.bind(w.document);
   w.document.createTreeWalker = function () { walkers++; return origTW.apply(null, arguments); };
@@ -925,6 +925,18 @@ async function testFeedEnd() {
   dom.window.close();
 }
 
+async function testOtherHost() {
+  console.log('\n[tussenpagina voor links (l.instagram.com)]');
+  const otherHosts = ['l.instagram.com'];
+  const link = makeEnv({ url: 'https://l.instagram.com/?u=x', html: '<p>Je verlaat Instagram</p>', otherHosts });
+  await sleep(6500);
+  check('tussenpagina voor links telt niet als feed', link.w.__SV_state === undefined && link.messages.length === 0, link.messages);
+  const site = makeEnv({ url: 'https://www.instagram.com/', html: '', otherHosts });
+  check('op de site zelf blijft het filter werken', site.w.__SV_state !== undefined);
+  link.close();
+  site.close();
+}
+
 async function testRestrictedHost() {
   console.log('\n[host met alleen toegestane paden (facebook.com)]');
   const env = makeEnv({ url: 'https://www.facebook.com/watch/', html: '<a id="r" href="/reels/">Reels</a><article><div role="button">Volgen</div></article>' });
@@ -934,6 +946,7 @@ async function testRestrictedHost() {
   const env2 = makeEnv({ url: 'https://m.facebook.com/login.php', html: '' });
   await sleep(100);
   check('ook op subdomeinen van facebook.com', env2.w.__SV_state === undefined);
+
   env2.close();
   const env3 = makeEnv({ url: 'https://www.instagram.com/', html: '' });
   await sleep(100);
@@ -1102,7 +1115,7 @@ async function testHealth() {
   [feedOk, feedBad, out, profOk, profBad, moved].forEach((e) => e.close());
 }
 
-const TESTS = { testSearchInPlace, testReadyTiming, testHealth, testReady, testRulesContract, testFeedEnd, testRestrictedHost, testClassify, testTextRules, testFeedFilter, testZoomLock, testFollowGate, testVideoGuard, testProtection };
+const TESTS = { testSearchInPlace, testOtherHost, testReadyTiming, testHealth, testReady, testRulesContract, testFeedEnd, testRestrictedHost, testClassify, testTextRules, testFeedFilter, testZoomLock, testFollowGate, testVideoGuard, testProtection };
 
 // Alles, of alleen de genoemde onderdelen: ONLY=testHealth,testReady npm test
 const only = (process.env.ONLY || '').split(',').filter(Boolean);

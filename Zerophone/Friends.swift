@@ -94,8 +94,9 @@ final class FriendsStore: ObservableObject {
         }
         #endif
         persists = true
-        waitsForKeychain = KeychainBox.isLocked(Self.account)
-        state = Self.load()
+        let loaded = Self.load()
+        state = loaded ?? FriendsState()
+        waitsForKeychain = loaded == nil
         applyDue()
     }
 
@@ -106,11 +107,18 @@ final class FriendsStore: ObservableObject {
         persists = false
     }
 
-    private static func load() -> FriendsState {
-        for data in [KeychainBox.read(account), UserDefaults.standard.data(forKey: fallbackKey)] {
-            if let data, let state = try? JSONDecoder().decode(FriendsState.self, from: data) { return state }
+    /// Nil als de sleutelhanger op slot zit of een fout geeft: dan later opnieuw proberen en tot
+    /// die tijd niets opslaan, anders overschrijft een lege lijst de echte.
+    private static func load() -> FriendsState? {
+        let decoder = JSONDecoder()
+        // Staat hier iets, dan mislukte de laatste keer opslaan in de sleutelhanger: dit is nieuwer.
+        if let data = UserDefaults.standard.data(forKey: fallbackKey),
+           let state = try? decoder.decode(FriendsState.self, from: data) { return state }
+        switch KeychainBox.read(account) {
+        case .found(let data): return try? decoder.decode(FriendsState.self, from: data)
+        case .missing: return FriendsState()
+        case .locked, .failed: return nil
         }
-        return FriendsState()
     }
 
     var names: [String] { state.friends.keys.sorted() }
@@ -159,9 +167,8 @@ final class FriendsStore: ObservableObject {
     }
 
     func applyDue(now: Date = Date()) {
-        if waitsForKeychain, !KeychainBox.isLocked(Self.account) {
+        if waitsForKeychain, let stored = Self.load() {
             waitsForKeychain = false
-            let stored = Self.load()
             if stored != state {
                 state = stored
                 revision += 1
