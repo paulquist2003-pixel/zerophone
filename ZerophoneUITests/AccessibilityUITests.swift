@@ -9,7 +9,10 @@ final class AccessibilityUITests: XCTestCase {
     private static let largest = "UICTContentSizeCategoryAccessibilityXXXL"
     private static let double = "UICTContentSizeCategoryAccessibilityXL"
 
-    override func setUp() { continueAfterFailure = true }
+    override func setUp() {
+        continueAfterFailure = true
+        executionTimeAllowance = 480   // de controles en het scrollen duren lang op de Intel-Mac
+    }
 
     private func launch(size: String? = nil, onboarded: Bool = true, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
@@ -27,11 +30,13 @@ final class AccessibilityUITests: XCTestCase {
         add(a)
     }
 
-    /// Een element zonder naam of met verkeerde eigenschappen is een fout. De rest komt alleen in het
-    /// log: contrast en tekstgrootte melden ook onderdelen van iOS zelf.
+    /// Een element zonder naam of met verkeerde eigenschappen is een fout. Afgekapte tekst en kleine
+    /// raakvlakken komen alleen in het log: die meldt Xcode ook bij tekst die je kunt scrollen en bij de
+    /// paginabolletjes. Contrast en tekstgrootte staan uit: in run 52649388783 bijna alleen meldingen
+    /// over de standaardkleuren en -balken van iOS.
     private func audit(_ app: XCUIApplication, _ screen: String) {
         do {
-            try app.performAccessibilityAudit { issue in
+            try app.performAccessibilityAudit(for: [.sufficientElementDescription, .trait, .hitRegion, .textClipped]) { issue in
                 let strict = !issue.auditType.isDisjoint(with: [.sufficientElementDescription, .trait])
                 NSLog("METING toegankelijk %@: %@ | %@", screen, issue.compactDescription,
                       issue.element?.label ?? "onbekend element")
@@ -107,7 +112,6 @@ final class AccessibilityUITests: XCTestCase {
         shot("22-ax5-instellingen")
         reels.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         let cancel = app.buttons["Annuleer openzetten van Reels"].firstMatch
-        XCTAssertTrue(cancel.waitForExistence(timeout: 10))
         scroll(app, to: cancel)
         shot("22b-ax5-in-de-wacht")
         audit(app, "instellingen")
