@@ -43,7 +43,7 @@ final class ExtensieTests: XCTestCase {
         try? await webView.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .page)
     }
 
-    private func wait(_ what: String, seconds: Double = 60, _ test: () async -> Bool) async {
+    private func wait(_ what: String, seconds: Double = 30, _ test: () async -> Bool) async {
         let end = Date().addingTimeInterval(seconds)
         while Date() < end {
             if await test() { return }
@@ -62,6 +62,8 @@ final class ExtensieTests: XCTestCase {
         let context = WKWebExtensionContext(for: ext)
         for permission in ext.requestedPermissions { context.setPermissionStatus(.grantedExplicitly, for: permission) }
         for pattern in ext.allRequestedMatchPatterns { context.setPermissionStatus(.grantedExplicitly, for: pattern) }
+        // Een WebView zonder blijvende opslag telt als privévenster; daar werkt een extensie alleen met toestemming.
+        context.hasAccessToPrivateData = true
         let controller = WKWebExtensionController(configuration: .nonPersistent())
         try controller.load(context)
 
@@ -80,6 +82,7 @@ final class ExtensieTests: XCTestCase {
         <article id="b"><button>Volgen</button><p>onbekende</p></article></main><a id="r" href="/reels/">Reels</a></body></html>
         """
         _ = webView.loadSimulatedRequest(URLRequest(url: URL(string: "https://www.instagram.com/")!), responseHTML: html)
+        print("PROEF toegang: \(context.hasAccess(to: URL(string: "https://www.instagram.com/")!)), scripts: \(context.hasInjectedContent(for: URL(string: "https://www.instagram.com/")!))")
         await wait("voorgestelde post verborgen en pagina zichtbaar") {
             await self.js("return getComputedStyle(document.getElementById('b')).display + getComputedStyle(document.documentElement).visibility") as? String == "nonevisible"
         }

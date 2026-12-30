@@ -23,8 +23,9 @@ final class SafariTests: XCTestCase {
     }
 
     private func tap(_ target: XCUIApplication, _ labels: [String], _ seconds: Double = 5) -> Bool {
-        let match = target.descendants(matching: .any).matching(NSPredicate(format: "label IN %@ AND isHittable == true", labels)).firstMatch
-        guard match.waitForExistence(timeout: seconds) else { return false }
+        let matches = target.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", labels))
+        guard matches.firstMatch.waitForExistence(timeout: seconds),
+              let match = matches.allElementsBoundByIndex.first(where: { $0.isHittable }) else { return false }
         match.tap()
         return true
     }
