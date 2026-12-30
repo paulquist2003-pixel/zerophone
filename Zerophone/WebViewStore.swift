@@ -71,6 +71,9 @@ final class WebViewStore: NSObject, ObservableObject {
     /// Kijkt alleen of er een inlogcookie van Instagram is, nooit naar de inhoud ervan. Staat er
     /// uitgelogd toch een berichtenpagina, dan één keer per start door naar waar je kunt inloggen.
     private func checkSignIn() {
+        #if DEBUG
+        if Demo.path != nil { return }
+        #endif
         guard platform == .instagram else { return }
         webView.configuration.websiteDataStore.httpCookieStore.getAllCookies { cookies in
             let signedIn = cookies.contains {
@@ -656,6 +659,9 @@ extension WebViewStore: WKNavigationDelegate {
             return .cancel
         }
 
+        #if DEBUG
+        if Demo.takesOver(url, in: webView) { return .cancel }
+        #endif
         return .allow
     }
 
