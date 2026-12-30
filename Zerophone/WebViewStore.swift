@@ -516,6 +516,28 @@ final class WebViewStore: NSObject, ObservableObject {
         scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: top), animated: true)
     }
 
+    private func recordHealth(_ area: HealthArea, _ result: HealthResult) {
+        guard HealthStore.shared.record(area, result) else { return }
+        showBanner("Het filter mist misschien iets. Kijk in de tab Zerophone.")
+    }
+
+    /// Loopt filter.js vast voordat het klaar is met opstarten, dan kan het dat zelf niet melden.
+    /// Swift vraagt het daarom na elke lading na. Niet op facebook.com en de tussenpagina's: daar hoort
+    /// het niet te draaien.
+    private func checkFilterLoaded() {
+        guard let host = webView.url?.host?.lowercased(),
+              host == "instagram.com" || host.hasSuffix(".instagram.com"),
+              !platform.isOtherHost(host) else { return }
+        Task { [weak self] in
+            guard let self,
+                  let loaded = try? await self.webView.callAsyncJavaScript(
+                    "return window.__SV_LOADED === true", arguments: [:], in: nil,
+                    contentWorld: Self.filterWorld) as? Bool, !loaded,
+                  self.webView.url?.host?.lowercased() == host else { return }   // intussen doorgestuurd
+            self.recordHealth(.script, .fail)
+        }
+    }
+
     /// Wat het filter nu op de pagina herkent: alleen aantallen en vaste woorden.
     func diagnosis() async -> String {
         let js = "return window.__SV_diagnose ? JSON.stringify(window.__SV_diagnose()) : ''"
@@ -737,7 +759,7 @@ extension WebViewStore: WKScriptMessageHandler {
         case "health":
             if let area = (body["area"] as? String).flatMap(HealthArea.init(rawValue:)),
                let ok = body["ok"] as? Bool {
-                HealthStore.shared.record(area, ok: ok)
+                recordHealth(area, body["quiet"] as? Bool == true ? .quiet : ok ? .ok : .fail)
             }
         case "feedEnd":
             StatsStore.shared.record(.feedEnd)
@@ -861,6 +883,7 @@ extension WebViewStore: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         endRefreshing()
         checkSignIn()
+        checkFilterLoaded()
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {

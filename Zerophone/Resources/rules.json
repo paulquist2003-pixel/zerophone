@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "platforms": {
     "instagram": {
       "allowedHostSuffixes": ["instagram.com", "facebook.com", "fbcdn.net", "cdninstagram.com"],
@@ -58,6 +58,10 @@
         "hidePostLinks": ["a[href*='/p/']", "a[href*='/reel/']", "a[href*='/tv/']"],
         "hideAlways": ["a[href*='/stories/']", "a[href$='/reels/']", "a[href$='/tagged/']"],
         "message": "Je volgt dit account niet. Zerophone laat daarom geen posts, reels of stories zien. Een bericht sturen kan wel."
+      },
+      "health": {
+        "languages": ["nl", "en"],
+        "ignoreLabels": ["Sponsored", "Gesponsord", "Following", "Volgend", "Original audio", "Origineel geluid"]
       }
     },
     "snapchat": {

@@ -19,15 +19,23 @@ struct ZerophoneTab: View {
     var body: some View {
         NavigationStack {
             List {
-                if health.anyBroken {
+                if let area = health.warning {
                     Section {
                         Label {
-                            Text("Het filter herkent Instagram niet goed meer. Waarschijnlijk is de site veranderd en komen er dingen door. Open Problemen oplossen en deel de controle.")
+                            Text(area.problem)
                         } icon: {
                             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                                 .accessibilityHidden(true)
                         }
                         .labelStyle(.adaptive)
+                        NavigationLink("Bekijk en deel de controle") { TroubleshootView() }
+                        Button("Verberg deze melding") { health.dismissWarnings() }
+                    } header: {
+                        Text("Het filter mist misschien iets")
+                    } footer: {
+                        Text(area == .language || settings.isOn(.messagesOnly)
+                             ? "Zerophone heeft dit zelf gemerkt. Er is niets verstuurd."
+                             : "Zerophone heeft dit zelf gemerkt; waarschijnlijk is Instagram veranderd. Er is niets verstuurd. Wil je tot een update niets tegenkomen, zet dan in de instellingen Alleen berichten aan. Terugzetten kan \(settings.delayHours == 0 ? "altijd meteen" : "tien minuten lang meteen, daarna pas na je bedenktijd van \(settings.delayHours) uur").")
                     }
                 }
 
@@ -257,14 +265,15 @@ private struct TroubleshootView: View {
         List {
             Section {
                 ForEach(HealthArea.allCases, id: \.self) { area in
-                    StatRow(title: area.label, value: health.state(area).label)
+                    StatRow(title: area.label, value: health.isActive(area) ? health.state(area).label : "door jou uitgezet")
                 }
+                StatRow(title: "Laatst gecontroleerd", value: Self.moment(health.lastChecked))
                 ShareLink(item: report) { Label("Deel controle", systemImage: "square.and.arrow.up").labelStyle(.adaptive) }
                     .disabled(report.isEmpty)
             } header: {
                 Text("Filtercontrole")
             } footer: {
-                Text("Zerophone kijkt zelf of het Instagram nog herkent. In de controle staan alleen aantallen, snelheid en versies: geen namen, berichten of foto's.")
+                Text("Zerophone kijkt tijdens het gebruik zelf of het filter nog werkt. Een onderdeel telt pas als je er bent geweest. In de controle staan alleen aantallen, snelheid en versies: geen namen, berichten of foto's.")
             }
 
             Section {
@@ -282,6 +291,10 @@ private struct TroubleshootView: View {
         .navigationTitle("Problemen oplossen")
         .navigationBarTitleDisplayMode(.inline)
         .task { report = health.report(page: await WebViewStore.instagram.diagnosis()) }
+    }
+
+    private static func moment(_ date: Date?) -> String {
+        date?.formatted(.relative(presentation: .named).locale(Locale(identifier: "nl_NL"))) ?? "nog niet"
     }
 
     private static func seconds(_ value: Double?) -> String {

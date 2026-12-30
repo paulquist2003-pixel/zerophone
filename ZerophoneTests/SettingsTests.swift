@@ -255,24 +255,6 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(UsageStore.averageMinutes([day(0): 600, day(1): 1800], running: 0, now: now), 20)
         XCTAssertEqual(UsageStore.averageMinutes([day(0): 4200, day(30): 9000], running: 0, now: now), 10)
     }
-
-    func testZelfcontrole() {
-        let name = "zerophone.tests.health"
-        let defaults = UserDefaults(suiteName: name)!
-        defaults.removePersistentDomain(forName: name)
-        let h = HealthStore(defaults: defaults)
-        XCTAssertEqual(h.state(.feed), .unknown)
-        h.record(.feed, ok: true)
-        XCTAssertEqual(h.state(.feed), .working)
-        h.record(.feed, ok: false)
-        h.record(.feed, ok: false)
-        XCTAssertFalse(h.anyBroken)
-        h.record(.feed, ok: false)
-        XCTAssertEqual(h.state(.feed), .broken)
-        XCTAssertEqual(HealthStore(defaults: defaults).state(.feed), .broken)
-        h.record(.feed, ok: true)
-        XCTAssertEqual(h.state(.feed), .working)
-    }
 }
 
 /// Opslag van de instellingen, en wat een terugkeer in de app moet overleven.

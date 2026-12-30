@@ -15,6 +15,10 @@ Communiceer in het Nederlands, direct en zonder em-dashes.
 - Na elke wijziging: `cd tests && npm ci && npm test`. Alle tests moeten slagen. De workflow
   "Filtertests" draait dezelfde test op GitHub.
 - Sneller: `ONLY=testHealth,testReady npm test` draait alleen die onderdelen.
+- Zelfcontrole (onderdeel 7): elk nieuw onderdeel van het filter krijgt een oordeel over het resultaat
+  (staat er iets in beeld dat weg hoort?) en een nagebootste wijziging in `tests/wijzigingen.test.js`
+  (`npm run test:wijzigingen`, echte Chrome). Een gewone pagina die ten onrechte alarm geeft, komt
+  daar ook bij. Oordelen bevatten nooit namen, teksten of paden.
 - `filter.js` draait in een eigen JavaScript-wereld (`WebViewStore.filterWorld`). `history` van de
   site is daar niet te onderscheppen; routewissels komen via `webView.url` en `__SV_route()`.
 - Nieuwe functionaliteit in `filter.js` krijgt tests in `tests/filter.test.js`.

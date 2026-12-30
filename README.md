@@ -151,7 +151,7 @@ In fase 2 bouwen we dit in de app zelf (FamilyControls).
 Meta en Snap passen hun websites regelmatig aan. Alle regels staan in
 `Zerophone/Resources/rules.json`; de code hoeft daarvoor niet te veranderen.
 Na een wijziging aan `rules.json` of `filter.js` draait de workflow **Filtertests**
-automatisch (lokaal: `cd tests && npm ci && npm test`).
+automatisch (lokaal: `cd tests && npm ci && npm test`). `npm run test:wijzigingen` bootst in Chrome wijzigingen van Instagram na en kijkt of de zelfcontrole ze merkt.
 
 ### Debuggen met Safari Web Inspector (werkt met de TestFlight-build)
 

@@ -719,13 +719,13 @@ async function testRulesContract() {
   console.log('\n[rules.json tegenover de Swift-structs]');
   // Verplichte sleutels (niet-optionele Codable-velden); ontbreekt er één, dan faalt het decoderen -> fatalError bij start.
   const platformRequired = ['allowedHostSuffixes', 'allowedPathPrefixes', 'redirects', 'blockedExactPaths', 'blockedPathPrefixes', 'hideSelectors', 'textRules'];
-  const platformOptional = ['singleViewPathPattern', 'feedFilter', 'videoGuard', 'followGate', 'hostPathAllow', 'searchInPlace'];
+  const platformOptional = ['singleViewPathPattern', 'feedFilter', 'videoGuard', 'followGate', 'hostPathAllow', 'searchInPlace', 'health'];
   const ffKeys = ['feedPaths', 'postSelector', 'followTexts'];
   const ffOptional = ['endAfterHidden', 'endText'];
   const vgKeys = ['pagePatterns', 'overlayPathPrefixes', 'exemptPathPrefixes'];
   const fgRequired = ['pathPatterns', 'exemptPathPrefixes', 'followTexts', 'followedTexts', 'hidePostLinks', 'hideAlways', 'message'];
   const fgOptional = ['selfSelector'];
-  check('versie is 8', RULES.version === 8, RULES.version);
+  check('versie is 9', RULES.version === 9, RULES.version);
   for (const [name, p] of Object.entries(RULES.platforms)) {
     const missing = platformRequired.filter((k) => !(k in p));
     check(`${name}: alle verplichte sleutels aanwezig`, missing.length === 0, missing);
@@ -746,6 +746,9 @@ async function testRulesContract() {
       const s = p.searchInPlace;
       check(`${name}: searchInPlace komt overeen met struct en heeft een redirect als vangnet`,
         Object.keys(s).sort().join() === 'coverSelectors,inputSelector,path,showSelectors' && Array.isArray(s.coverSelectors) && !!p.redirects[s.path], s);
+    }
+    if (p.health) {
+      check(`${name}: health komt overeen met struct`, Object.keys(p.health).sort().join() === 'ignoreLabels,languages' && Object.values(p.health).every(Array.isArray), p.health);
     }
     if (p.hostPathAllow) {
       const okMap = Object.entries(p.hostPathAllow).every(([h, list]) => p.allowedHostSuffixes.includes(h) && Array.isArray(list) && list.every((x) => typeof x === 'string' && x.startsWith('/') && x === x.toLowerCase()));
@@ -1112,7 +1115,7 @@ async function testHealth() {
   console.log('\n[zelfcontrole en tik]');
   const mk = (url, html) => makeEnv({ url: 'https://www.instagram.com' + url, html });
   const feedOk = mk('/', '<main><article><p>post</p></article></main>');
-  const feedBad = mk('/', '<main><section>andere opbouw</section></main>');
+  const leeg = mk('/', '<main><section>nog niets geladen</section></main>');
   const out = mk('/', '<main><a href="/accounts/login/">Log in</a></main>');
   const profOk = mk('/alice/', '<main><button>Volgend</button></main>');
   const profBad = mk('/geheimenaam/', '<main><button>Abonnieren</button></main>');
@@ -1120,9 +1123,9 @@ async function testHealth() {
   await sleep(300);
   moved.go('/direct/inbox/');
   await sleep(6100);
-  const h = (e) => e.byType('health');
+  const h = (e) => e.byType('health').filter((m) => m.area !== 'script'); // die komt op elke pagina
   check('feed met posts: herkend', h(feedOk).length === 1 && h(feedOk)[0].area === 'feed' && h(feedOk)[0].ok === true, h(feedOk));
-  check('feed zonder herkende posts: niet herkend', h(feedBad).length === 1 && h(feedBad)[0].ok === false, h(feedBad));
+  check('feed zonder posts en zonder beelden: geen oordeel (traag of leeg)', h(leeg).length === 0, h(leeg));
   check('uitgelogd: geen oordeel', h(out).length === 0, h(out));
   check('profiel met bekende knop: herkend', h(profOk).length === 1 && h(profOk)[0].area === 'profile' && h(profOk)[0].ok === true, h(profOk));
   check('profiel met onbekende knop: niet herkend', h(profBad).length === 1 && h(profBad)[0].ok === false, h(profBad));
@@ -1132,7 +1135,7 @@ async function testHealth() {
   check('controle bevat geen naam of knoptekst', !/geheimenaam|Abonnieren/.test(diag) && /"relatie":"unknown"/.test(diag), diag);
   profOk.d.querySelector('button').dispatchEvent(new profOk.w.MouseEvent('click', { bubbles: true }));
   check('nagemaakte klik van de pagina telt niet als tik', profOk.byType('tap').length === 0);
-  [feedOk, feedBad, out, profOk, profBad, moved].forEach((e) => e.close());
+  [feedOk, leeg, out, profOk, profBad, moved].forEach((e) => e.close());
 }
 
 const TESTS = { testSearchInPlace, testOtherHost, testReadyTiming, testHealth, testReady, testRulesContract, testFeedEnd, testRestrictedHost, testClassify, testTextRules, testFeedFilter, testZoomLock, testFollowGate, testVideoGuard, testProtection };

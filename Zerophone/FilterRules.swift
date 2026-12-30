@@ -67,6 +67,14 @@ struct SearchInPlace: Codable, Hashable {
     let showSelectors: [String]
 }
 
+/// Zelfcontrole (filter.js, onderdeel 7). Alleen doorgegeven aan JS.
+struct HealthRules: Codable, Hashable {
+    /// Talen (zoals in `<html lang>`) waarvan de knopteksten in deze regels staan.
+    let languages: [String]
+    /// Teksten die op meer posts boven het beeld kunnen staan zonder een Volgen-knop te zijn.
+    let ignoreLabels: [String]
+}
+
 /// Regels per platform. Paden worden genormaliseerd naar kleine letters met een
 /// afsluitende "/", dus "/reels" en "/Reels/" worden allebei "/reels/".
 struct PlatformRules: Codable {
@@ -91,6 +99,7 @@ struct PlatformRules: Codable {
     let videoGuard: VideoGuard?
     let followGate: FollowGate?
     var searchInPlace: SearchInPlace?
+    var health: HealthRules?
 
     static func normalized(_ path: String) -> String {
         let p = path.isEmpty ? "/" : path.lowercased()
@@ -187,7 +196,8 @@ extension PlatformRules {
                              feedFilter: feed,
                              videoGuard: guardConfig,
                              followGate: followGate,
-                             searchInPlace: s.blockExplore ? searchInPlace : nil)
+                             searchInPlace: s.blockExplore ? searchInPlace : nil,
+                             health: health)
     }
 }
 

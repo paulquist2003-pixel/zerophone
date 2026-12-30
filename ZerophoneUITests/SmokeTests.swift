@@ -157,6 +157,25 @@ final class SmokeTests: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground)
     }
 
+    /// De melding van de zelfcontrole (alleen in Debug op te roepen met dit startargument).
+    func testMeldingFilterStuk() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-zerophone.onboardingDone", "YES", "-zerophone.testHealth", "YES"]
+        app.launch()
+        let tab = app.tabBars.buttons["Zerophone"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 20))
+        sleep(1)
+        shot("15-uitroepteken-op-tab")
+        tab.tap()
+        let more = app.buttons["Bekijk en deel de controle"].firstMatch
+        XCTAssertTrue(more.waitForExistence(timeout: 10))
+        shot("15b-melding-filter-stuk")
+        more.tap()
+        XCTAssertTrue(app.staticTexts["Laatst gecontroleerd"].waitForExistence(timeout: 10))
+        shot("15c-filtercontrole")
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
     /// De vraag na de bedenktijd (alleen in Debug op te roepen met dit startargument).
     func testVraagNaDeBedenktijd() {
         let app = XCUIApplication()

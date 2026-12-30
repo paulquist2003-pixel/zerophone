@@ -31,7 +31,7 @@ struct ContentView: View {
                 .tag(AppTab.instagram)
             ZerophoneTab(showSettings: $showSettings, showInstagram: { tab = .instagram })
                 .tabItem { Label("Zerophone", systemImage: "circle.slash") }
-                .badge(health.anyBroken ? Text("!") : nil)
+                .badge(health.warning != nil ? Text("!") : nil)
                 .tag(AppTab.zerophone)
         }
         .onReceive(rulesStore.$rules.dropFirst()) { rules in   // de eerste keer doet de store het zelf
