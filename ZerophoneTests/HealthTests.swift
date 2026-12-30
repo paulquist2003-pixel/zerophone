@@ -6,12 +6,12 @@ import XCTest
 /// wijziging herkent, staat in tests/wijzigingen.test.js en in HealthWebTests.
 @MainActor
 final class HealthTests: XCTestCase {
-    private let name = "zerophone.tests.health"
+    private let suite = "zerophone.tests.health"
     private var defaults: UserDefaults!
 
     override func setUp() async throws {
-        defaults = UserDefaults(suiteName: name)!
-        defaults.removePersistentDomain(forName: name)
+        defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
     }
 
     private func store(version: String = "1") -> HealthStore { HealthStore(defaults: defaults, version: version) }
@@ -38,7 +38,7 @@ final class HealthTests: XCTestCase {
         for _ in 0..<20 { nieuw.record(.suggested, .quiet) }
         XCTAssertNil(nieuw.warning, "wie nooit voorgestelde posts zag, krijgt geen melding")
 
-        defaults.removePersistentDomain(forName: name)
+        defaults.removePersistentDomain(forName: suite)
         let h = store()
         for _ in 0..<HealthStore.baselineNeeded { h.record(.suggested, .ok) }
         for _ in 0..<(HealthStore.quietLimit - 1) { h.record(.suggested, .quiet) }
