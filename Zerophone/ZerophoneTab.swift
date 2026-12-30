@@ -172,6 +172,9 @@ private struct HelpView: View {
                     Label(item.text, systemImage: item.icon)
                 }
             }
+            Section("Inloggen") {
+                LoginHelp()
+            }
             Section("Zet de echte app vast") {
                 ScreenTimeSteps()
             }

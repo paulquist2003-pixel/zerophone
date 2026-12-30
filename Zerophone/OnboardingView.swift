@@ -17,6 +17,9 @@ enum ZerophoneTexts {
         HonestItem(icon: "globe", text: "Zerophone gebruikt de website van Instagram. Wat de website niet kan, kan Zerophone ook niet.")
     ]
 
+    static let loginTitle = "Instagram kan vragen of jij dit bent"
+    static let loginHelp = "Voor Instagram is Zerophone een nieuw apparaat. Daarom kun je bij het inloggen een code of een melding krijgen. Heb je net zelf ingelogd, bevestig dan dat jij het was. Kreeg je een melding terwijl je niet inlogde, bevestig dan niets en wijzig je wachtwoord."
+
     static let screenTimeSteps = [
         "Log eerst hier in Zerophone in.",
         "Open Instellingen > Schermtijd > Applimieten > Voeg limiet toe.",
@@ -34,13 +37,6 @@ struct OnboardingView: View {
     @State private var page = 0
     private let lastPage = 2
 
-    init(onDone: @escaping () -> Void) {
-        self.onDone = onDone
-        // Standaard is het bolletje van de huidige pagina wit, en in de lichte weergave onzichtbaar.
-        UIPageControl.appearance().currentPageIndicatorTintColor = .label
-        UIPageControl.appearance().pageIndicatorTintColor = .tertiaryLabel
-    }
-
     var body: some View {
         VStack(spacing: 0) {
             TabView(selection: $page) {
@@ -48,8 +44,19 @@ struct OnboardingView: View {
                 HonestPage().tag(1)
                 StartPage().tag(2)
             }
-            .tabViewStyle(.page(indexDisplayMode: .always))
-            .indexViewStyle(.page(backgroundDisplayMode: .always))
+            .tabViewStyle(.page(indexDisplayMode: .never))
+
+            // Eigen bolletjes onder de tekst: die van iOS vallen er bij grote letters overheen.
+            HStack(spacing: 8) {
+                ForEach(0...lastPage, id: \.self) { i in
+                    Circle()
+                        .fill(i == page ? Color.primary : Color.secondary.opacity(0.35))
+                        .frame(width: 8, height: 8)
+                }
+            }
+            .padding(.vertical, 12)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Pagina \(page + 1) van \(lastPage + 1)")
 
             Button {
                 if page < lastPage { withAnimation { page += 1 } } else { onDone() }
@@ -92,7 +99,7 @@ private struct HonestPage: View {
                     Label {
                         Text(item.text)
                     } icon: {
-                        Image(systemName: item.icon).foregroundStyle(.secondary)
+                        Image(systemName: item.icon).foregroundStyle(.secondary).frame(minWidth: 28)
                     }
                 }
             }
@@ -110,8 +117,24 @@ private struct StartPage: View {
                 Text("Met Berichten lees je wat je vrienden stuurden en ben je zo weer weg. Je feed blijft gewoon bereikbaar. Je kunt dit altijd wijzigen in de tab Zerophone.")
                 StartPicker()
                     .pickerStyle(.segmented)
+                LoginHelp()
+                    .padding(.top, 12)
             }
             .padding(24)
+        }
+    }
+}
+
+/// Staat vlak voor het inloggen, zodat een controle door Instagram niet als verrassing komt.
+struct LoginHelp: View {
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(ZerophoneTexts.loginTitle).font(.headline)
+                Text(ZerophoneTexts.loginHelp)
+            }
+        } icon: {
+            Image(systemName: "person.badge.key").foregroundStyle(.secondary).frame(minWidth: 28)
         }
     }
 }
