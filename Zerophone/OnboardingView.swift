@@ -17,6 +17,9 @@ enum ZerophoneTexts {
         HonestItem(icon: "globe", text: "Zerophone gebruikt de website van Instagram. Wat de website niet kan, kan Zerophone ook niet.")
     ]
 
+    static let loginTitle = "Instagram kan vragen of jij dit bent"
+    static let loginHelp = "Voor Instagram is Zerophone een nieuw apparaat. Daarom kun je bij het inloggen een code of een melding krijgen. Heb je net zelf ingelogd, bevestig dan dat jij het was. Kreeg je een melding terwijl je niet inlogde, bevestig dan niets en wijzig je wachtwoord."
+
     static let screenTimeSteps = [
         "Log eerst hier in Zerophone in.",
         "Open Instellingen > Schermtijd > Applimieten > Voeg limiet toe.",
@@ -110,8 +113,24 @@ private struct StartPage: View {
                 Text("Met Berichten lees je wat je vrienden stuurden en ben je zo weer weg. Je feed blijft gewoon bereikbaar. Je kunt dit altijd wijzigen in de tab Zerophone.")
                 StartPicker()
                     .pickerStyle(.segmented)
+                LoginHelp()
+                    .padding(.top, 12)
             }
             .padding(24)
+        }
+    }
+}
+
+/// Staat vlak voor het inloggen, zodat een controle door Instagram niet als verrassing komt.
+struct LoginHelp: View {
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(ZerophoneTexts.loginTitle).font(.headline)
+                Text(ZerophoneTexts.loginHelp)
+            }
+        } icon: {
+            Image(systemName: "person.badge.key").foregroundStyle(.secondary)
         }
     }
 }
