@@ -15,6 +15,12 @@ struct SectionSettings: Equatable {
 /// Eén schakelaar in de instellingen. Aan is altijd de strenge stand.
 enum FilterSection: String, CaseIterable, Identifiable {
     case blockReels, blockExplore, blockSuggested, blockStories, messagesOnly
+    /// Het slot op de gewone Instagram-app (concept, alleen in project-slot.yml te bedienen).
+    case lockApp
+
+    /// Wat de webpagina raakt; het slot op de andere app hoort daar niet bij.
+    static let pageSections = allCases.filter(\.affectsPage)
+    var affectsPage: Bool { self != .lockApp }
 
     var id: String { rawValue }
 
@@ -25,6 +31,7 @@ enum FilterSection: String, CaseIterable, Identifiable {
         case .blockSuggested: return "Voorgestelde posts verbergen"
         case .blockStories: return "Stories blokkeren"
         case .messagesOnly: return "Alleen berichten"
+        case .lockApp: return "Instagram-app op slot"
         }
     }
 
@@ -36,6 +43,7 @@ enum FilterSection: String, CaseIterable, Identifiable {
         case .blockSuggested: return "voorgestelde posts"
         case .blockStories: return "Stories"
         case .messagesOnly: return "de feed"
+        case .lockApp: return "de gewone Instagram-app"
         }
     }
 }
@@ -96,6 +104,7 @@ struct StoredState: Codable, Equatable {
     var blockSuggested = true
     var blockStories = false
     var messagesOnly = false
+    var lockApp = false
 
     /// Zo lang duurt het voordat een onderdeel dat je openzet ook echt opengaat.
     var delayHours = 48
@@ -131,6 +140,7 @@ struct StoredState: Codable, Equatable {
         blockSuggested = try c.decodeIfPresent(Bool.self, forKey: .blockSuggested) ?? d.blockSuggested
         blockStories = try c.decodeIfPresent(Bool.self, forKey: .blockStories) ?? d.blockStories
         messagesOnly = try c.decodeIfPresent(Bool.self, forKey: .messagesOnly) ?? d.messagesOnly
+        lockApp = try c.decodeIfPresent(Bool.self, forKey: .lockApp) ?? d.lockApp
         delayHours = try c.decodeIfPresent(Int.self, forKey: .delayHours) ?? d.delayHours
         pendingDelayHours = try c.decodeIfPresent(Int.self, forKey: .pendingDelayHours)
         pendingDelayAt = try c.decodeIfPresent(Double.self, forKey: .pendingDelayAt)
@@ -153,6 +163,7 @@ struct StoredState: Codable, Equatable {
         case .blockSuggested: return blockSuggested
         case .blockStories: return blockStories
         case .messagesOnly: return messagesOnly
+        case .lockApp: return lockApp
         }
     }
 
@@ -163,6 +174,7 @@ struct StoredState: Codable, Equatable {
         case .blockSuggested: blockSuggested = on
         case .blockStories: blockStories = on
         case .messagesOnly: messagesOnly = on
+        case .lockApp: lockApp = on
         }
     }
 
@@ -309,7 +321,7 @@ final class ZerophoneSettings: ObservableObject {
             next.setValue(section, false)
             next.tightenedAt[key] = nil
         }
-        store(next, filterChanged: choice != .keepClosed)
+        store(next, filterChanged: choice != .keepClosed && section.affectsPage)
     }
 
     /// Eerstvolgende moment waarop er iets verandert zonder dat iemand tikt.
@@ -365,7 +377,7 @@ final class ZerophoneSettings: ObservableObject {
                 next.pendingOpen[key] = t + Double(next.delayHours) * 3600
             }
         }
-        store(next, filterChanged: changedFilter)
+        store(next, filterChanged: changedFilter && section.affectsPage)
     }
 
     func cancelPending(_ section: FilterSection) {
@@ -488,7 +500,7 @@ final class ZerophoneSettings: ObservableObject {
                 state.openUntil[key] = nil
                 if !state.value(section) {
                     state.setValue(section, true)
-                    filterChanged = true
+                    if section.affectsPage { filterChanged = true }
                 }
             }
             // Bedenktijd om: niets gaat vanzelf open (zie `question`); zonder antwoord vervalt het.

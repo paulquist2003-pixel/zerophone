@@ -1,0 +1,74 @@
+# CONCEPT: Zerophone met het slot op de gewone Instagram-app (Schermtijd-API van Apple).
+# Los van project.yml, zodat de gewone build en TestFlight niets merken zolang Apple de
+# Family Controls-toestemming niet heeft gegeven. Uitleg en stappen: docs/app-slot.md.
+#   xcodegen generate --spec project-slot.yml
+include: [project.yml]
+targetTemplates:
+  SlotExtensie:
+    type: app-extension
+    platform: iOS
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+targets:
+  Zerophone:
+    sources: [Slot/App, Slot/Shared]
+    settings:
+      base:
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) ZEROPHONE_APPLOCK"
+    entitlements:
+      path: Slot/Gemaakt/Zerophone.entitlements
+      properties: &rechten
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.nl.paulquist.zerophone]
+    dependencies:
+      - target: ZerophoneBlokkeerscherm
+      - target: ZerophoneKnop
+      - target: ZerophoneKlok
+  ZerophoneBlokkeerscherm:
+    templates: [SlotExtensie]
+    sources: [Slot/Blokkeerscherm]
+    settings: {base: {PRODUCT_BUNDLE_IDENTIFIER: nl.paulquist.zerophone.blokkeerscherm}}
+    entitlements: {path: Slot/Gemaakt/Blokkeerscherm.entitlements, properties: *rechten}
+    info:
+      path: Slot/Gemaakt/Blokkeerscherm-Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDisplayName: Zerophone
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettingsUI.shield-configuration-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).Blokkeerscherm
+  ZerophoneKnop:
+    templates: [SlotExtensie]
+    sources: [Slot/Knop, Slot/Shared]
+    settings: {base: {PRODUCT_BUNDLE_IDENTIFIER: nl.paulquist.zerophone.knop}}
+    entitlements: {path: Slot/Gemaakt/Knop.entitlements, properties: *rechten}
+    info:
+      path: Slot/Gemaakt/Knop-Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDisplayName: Zerophone
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettings.shield-action-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).Knop
+  ZerophoneKlok:
+    templates: [SlotExtensie]
+    sources: [Slot/Klok, Slot/Shared]
+    settings: {base: {PRODUCT_BUNDLE_IDENTIFIER: nl.paulquist.zerophone.klok}}
+    entitlements: {path: Slot/Gemaakt/Klok.entitlements, properties: *rechten}
+    info:
+      path: Slot/Gemaakt/Klok-Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDisplayName: Zerophone
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).Klok
+  ZerophoneTests:
+    sources: [Slot/Tests]
+  ZerophoneUITests:
+    sources: [Slot/UITests]

@@ -11,4 +11,4 @@ curl -fsSL --retry 5 --retry-all-errors -o "$DIR/xcodegen.zip" \
   "https://github.com/yonaskolb/XcodeGen/releases/download/$VERSION/xcodegen.zip"
 echo "$SHA  $DIR/xcodegen.zip" | shasum -a 256 -c -
 unzip -oq "$DIR/xcodegen.zip" -d "$DIR"
-"$DIR/xcodegen/bin/xcodegen"
+"$DIR/xcodegen/bin/xcodegen" generate "$@"   # bijvoorbeeld --spec project-slot.yml

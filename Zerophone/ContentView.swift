@@ -68,6 +68,17 @@ struct ContentView: View {
                 UsageStore.shared.end()
             }
         }
+        #if ZEROPHONE_APPLOCK
+        .onReceive(settings.$state) { AppLock.shared.sync($0) }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            if LockBox.takeOpenRequest() {   // van het blokkeerscherm: meteen naar Instagram in Zerophone
+                showSettings = false
+                tab = .instagram
+            }
+            await AppLock.shared.checkAccess()
+        }
+        #endif
         .overlay {
             if hideInSwitcher && scenePhase != .active { StartupView.cover }
         }

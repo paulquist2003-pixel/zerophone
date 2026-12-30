@@ -19,6 +19,9 @@ struct ZerophoneTab: View {
     var body: some View {
         NavigationStack {
             List {
+                #if ZEROPHONE_APPLOCK
+                AppLockWarning()
+                #endif
                 if health.anyBroken {
                     Section {
                         Label {
@@ -32,7 +35,7 @@ struct ZerophoneTab: View {
                 if !screenTimeDone || needsPin {
                     Section("Maak het af") {
                         if !screenTimeDone {
-                            NavigationLink { ScreenTimeSetupView() } label: {
+                            NavigationLink { appLockSetup } label: {
                                 Label("Zet de echte app vast", systemImage: "hourglass")
                             }
                         }
@@ -116,6 +119,14 @@ struct ZerophoneTab: View {
         }
     }
 
+    @ViewBuilder private var appLockSetup: some View {
+        #if ZEROPHONE_APPLOCK
+        AppLockView()
+        #else
+        ScreenTimeSetupView()
+        #endif
+    }
+
     private var needsPin: Bool { !pinDone && !settings.hasPin }
 
     private static func duration(_ minutes: Int) -> String {
@@ -170,7 +181,11 @@ private struct HelpView: View {
                 }
             }
             Section("Zet de echte app vast") {
+                #if ZEROPHONE_APPLOCK
+                NavigationLink("Instagram-app op slot zetten") { AppLockView() }
+                #else
                 ScreenTimeSteps()
+                #endif
             }
             Section {
                 Text(ZerophoneTexts.disclaimer)

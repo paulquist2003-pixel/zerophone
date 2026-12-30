@@ -43,7 +43,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    ForEach(FilterSection.allCases) { section in
+                    ForEach(FilterSection.pageSections) { section in
                         SectionToggleRow(section: section)
                     }
                 } header: {
@@ -51,6 +51,16 @@ struct SettingsView: View {
                 } footer: {
                     Text("Aan is streng. Met Alleen berichten zie je alleen je inbox, geen feed.")
                 }
+
+                #if ZEROPHONE_APPLOCK
+                Section("De gewone Instagram-app") {
+                    if settings.isOn(.lockApp) || settings.openUntil(.lockApp) != nil {
+                        SectionToggleRow(section: .lockApp)
+                    } else {
+                        NavigationLink("Instagram-app op slot zetten") { AppLockView() }
+                    }
+                }
+                #endif
 
                 Section {
                     Picker("Bedenktijd", selection: Binding(get: { settings.delayHours },
