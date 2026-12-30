@@ -145,7 +145,8 @@ final class WebViewTests: XCTestCase {
 
     /// Meting op de echte site (niet ingelogd), geen oordeel: wat gebeurt er na een tik op zoeken?
     /// "zelfde" is waar zolang de pagina niet opnieuw is geladen.
-    func testMetingZoekenOpDeEchteSite() async {
+    func testMetingZoekenOpDeEchteSite() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["ZEROPHONE_METING"] == "1", "alleen bij handmatig starten")
         store.loadIfNeeded()
         let end = Date().addingTimeInterval(45)
         while !store.isReady && Date() < end { try? await Task.sleep(nanoseconds: 200_000_000) }
@@ -160,14 +161,48 @@ final class WebViewTests: XCTestCase {
         }
     }
 
-    /// Meting: is de lege inlogpagina van ons? Dezelfde pagina zonder Zerophone, met alleen onze
-    /// user agent, en in Zerophone zelf. Alle drie leeg: dan ligt het aan de site of aan dit netwerk.
     func testWeigeringVanDeSite() {
         for status in [429, 500, 503] { XCTAssertTrue(LoadProblem.isRefusal(status: status)) }
         for status in [200, 302, 401, 404] { XCTAssertFalse(LoadProblem.isRefusal(status: status)) }
+
+        func answer(_ host: String, _ status: Int) -> HTTPURLResponse {
+            HTTPURLResponse(url: URL(string: "https://\(host)/")!, statusCode: status, httpVersion: nil, headerFields: nil)!
+        }
+        XCTAssertFalse(store.handleRefusal(answer("www.instagram.com", 200)))
+        XCTAssertNil(store.loadProblem)
+        XCTAssertTrue(store.handleRefusal(answer("www.instagram.com", 429)))
+        XCTAssertEqual(store.loadProblem?.title, "Instagram geeft geen antwoord")
+        XCTAssertTrue(store.handleRefusal(answer("m.facebook.com", 503)))
+        XCTAssertEqual(store.loadProblem?.title, "Facebook geeft geen antwoord")
     }
 
-    func testMetingInlogpagina() async {
+    /// Een link in een bericht loopt via l.instagram.com/?u=...; dat pad is "/", net als de feed.
+    func testLinkInBerichtMetAlleenBerichten() async {
+        ZerophoneSettings.shared.set(.messagesOnly, true)
+        defer { ZerophoneSettings.shared.set(.messagesOnly, false) }   // binnen tien minuten: direct
+        store.installScripts(RulesStore.shared.rules)
+        load("/alice/", "<main><button>Volgend</button></main>")   // /direct/ zou uitgelogd naar inloggen gaan
+        await wait("klaar") { self.store.isReady }
+        store.noteTap()
+        store.webView.loadHTMLString("<script>location.href = 'https://example.com/artikel'</script>",
+                                     baseURL: URL(string: "https://l.instagram.com/?u=x")!)
+        await wait("link geopend") { self.opened.count == 1 }
+        XCTAssertEqual(opened.map(\.path), ["/artikel"])
+        XCTAssertNotEqual(store.webView.url?.path, "/direct/inbox/")
+    }
+
+    func testNaHetInloggen() {
+        XCTAssertEqual(WebViewStore.afterLogin(path: "/accounts/onetap/"), .wait)
+        XCTAssertEqual(WebViewStore.afterLogin(path: "/challenge/1/"), .wait)
+        XCTAssertEqual(WebViewStore.afterLogin(path: "/"), .openInbox)
+        XCTAssertEqual(WebViewStore.afterLogin(path: "/alice/"), .stay)
+        XCTAssertEqual(WebViewStore.afterLogin(path: "/direct/inbox/"), .stay)
+    }
+
+    /// Meting: is de lege inlogpagina van ons? Dezelfde pagina zonder Zerophone, met alleen onze
+    /// user agent, en in Zerophone zelf. Alle drie leeg: dan ligt het aan de site of aan dit netwerk.
+    func testMetingInlogpagina() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["ZEROPHONE_METING"] == "1", "alleen bij handmatig starten")
         executionTimeAllowance = 300
         let url = URL(string: "https://www.instagram.com/accounts/login/")!
         let status = (try? await URLSession.shared.data(from: url))?.1 as? HTTPURLResponse

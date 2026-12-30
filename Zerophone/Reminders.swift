@@ -31,6 +31,15 @@ final class ReminderStore: NSObject, ObservableObject {
         super.init()
     }
 
+    /// Opnieuw lezen zodra de app in beeld is. iOS kan de app al starten voordat de iPhone voor het
+    /// eerst is ontgrendeld; UserDefaults lijkt dan leeg, en een wijziging zou je tijden overschrijven.
+    func reload() {
+        let on = defaults.bool(forKey: Self.onKey)
+        let stored = Self.cleaned(defaults.array(forKey: Self.timesKey) as? [Int] ?? Self.defaultTimes)
+        if on != isOn { isOn = on }
+        if stored != times { times = stored }
+    }
+
     /// Aanroepen tijdens de start van de app, zodat een tik op een herinnering ook aankomt als de
     /// app nog niet draaide.
     func start() {

@@ -57,22 +57,27 @@ enum KeychainBox {
          kSecAttrAccount as String: account]
     }
 
-    static func read(_ account: String) -> Data? {
+    enum ReadResult {
+        case found(Data)
+        /// Er is nog nooit iets bewaard.
+        case missing
+        /// De eerste ontgrendeling na een herstart moet nog komen; iOS kan de app dan al starten.
+        case locked
+        /// Er staat misschien wel iets, maar het is nu niet te lezen.
+        case failed
+    }
+
+    static func read(_ account: String) -> ReadResult {
         var query = base(account)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var out: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess else { return nil }
-        return out as? Data
-    }
-
-    /// iOS geeft de sleutelhanger pas vrij na de eerste ontgrendeling na een herstart. Een app die iOS
-    /// alvast opstart, leest dan niets; dat is iets anders dan "nog geen instellingen".
-    static func isLocked(_ account: String) -> Bool {
-        var query = base(account)
-        query[kSecReturnData as String] = true
-        var out: CFTypeRef?
-        return SecItemCopyMatching(query as CFDictionary, &out) == errSecInteractionNotAllowed
+        switch SecItemCopyMatching(query as CFDictionary, &out) {
+        case errSecSuccess: return (out as? Data).map { .found($0) } ?? .failed
+        case errSecItemNotFound: return .missing
+        case errSecInteractionNotAllowed: return .locked
+        default: return .failed
+        }
     }
 
     @discardableResult
@@ -166,22 +171,52 @@ struct StoredState: Codable, Equatable {
         }
     }
 
-    // MARK: Opslag
-
     static let account = "state"
-    private static let fallbackKey = "zerophone.state"
+}
 
-    /// Sleutelhanger eerst; lukt dat niet, dan de kopie in UserDefaults; anders de instellingen
-    /// van build 8 en eerder (losse sleutels in UserDefaults).
-    static func load() -> StoredState {
+/// Waar `StoredState` staat. De sleutelhanger is vervangbaar, zodat de tests een vergrendelde of
+/// kapotte sleutelhanger kunnen nadoen.
+struct StateStorage {
+    var read: () -> KeychainBox.ReadResult = { KeychainBox.read(StoredState.account) }
+    var write: (Data) -> Bool = { KeychainBox.write(StoredState.account, $0) }
+    var defaults: UserDefaults = .standard
+
+    /// Hoe zeker is het dat dit de echte stand is, en waar mag er dus worden opgeslagen?
+    enum Trust {
+        /// Echt gelezen, of er was nog niets.
+        case sure
+        /// De sleutelhanger gaf een fout: die niet overschrijven, wijzigingen apart bewaren.
+        case unreadable
+        /// Nog op slot: nergens opslaan.
+        case locked
+    }
+
+    /// Nieuwste stand als schrijven naar de sleutelhanger mislukte; gaat dus voor.
+    private static let failedWriteKey = "zerophone.state"
+    /// Wijzigingen terwijl de sleutelhanger onleesbaar was; vervalt zodra die weer te lezen is.
+    private static let temporaryKey = "zerophone.state.temporary"
+
+    func load() -> (state: StoredState, trust: Trust) {
         let decoder = JSONDecoder()
-        if let data = KeychainBox.read(account), let state = try? decoder.decode(StoredState.self, from: data) {
-            return state
+        func copy(_ key: String) -> StoredState? {
+            defaults.data(forKey: key).flatMap { try? decoder.decode(StoredState.self, from: $0) }
         }
-        let defaults = UserDefaults.standard
-        if let data = defaults.data(forKey: fallbackKey), let state = try? decoder.decode(StoredState.self, from: data) {
-            return state
+        let result = read()
+        if case .locked = result { return (StoredState(), .locked) }
+        if let newest = copy(Self.failedWriteKey) { return (newest, .sure) }
+        switch result {
+        case .found(let data):
+            if let state = try? decoder.decode(StoredState.self, from: data) { return (state, .sure) }
+        case .missing:
+            return (oldBuilds(), .sure)
+        case .locked, .failed:
+            break
         }
+        return (copy(Self.temporaryKey) ?? StoredState(), .unreadable)
+    }
+
+    /// De instellingen van build 8 en eerder: losse sleutels in UserDefaults.
+    private func oldBuilds() -> StoredState {
         var state = StoredState()
         state.startInMessages = !defaults.bool(forKey: "zerophone.onboardingDone")
         for section in FilterSection.allCases {
@@ -190,23 +225,24 @@ struct StoredState: Codable, Equatable {
                 state.setValue(section, defaults.bool(forKey: key))
             }
         }
-        state.pinHash = defaults.string(forKey: "zerophone.pin.hash")
-        state.pinSalt = defaults.string(forKey: "zerophone.pin.salt")
-        if state.pinHash == nil || state.pinSalt == nil {
-            state.pinHash = nil
-            state.pinSalt = nil
+        if let hash = defaults.string(forKey: "zerophone.pin.hash"),
+           let salt = defaults.string(forKey: "zerophone.pin.salt") {
+            state.pinHash = hash
+            state.pinSalt = salt
         }
         return state
     }
 
-    func save() {
-        guard let data = try? JSONEncoder().encode(self) else { return }
-        let stored = KeychainBox.write(Self.account, data)
-        // Kopie voor het geval de sleutelhanger niet werkt; die overleeft herinstalleren niet.
-        if stored {
-            UserDefaults.standard.removeObject(forKey: Self.fallbackKey)
+    func save(_ state: StoredState, trust: Trust) {
+        guard trust != .locked, let data = try? JSONEncoder().encode(state) else { return }
+        if trust == .unreadable {
+            defaults.set(data, forKey: Self.temporaryKey)
+        } else if write(data) {
+            defaults.removeObject(forKey: Self.failedWriteKey)
+            defaults.removeObject(forKey: Self.temporaryKey)
         } else {
-            UserDefaults.standard.set(data, forKey: Self.fallbackKey)
+            // Kopie voor het geval de sleutelhanger niet werkt; die overleeft herinstalleren niet.
+            defaults.set(data, forKey: Self.failedWriteKey)
         }
     }
 }
@@ -232,25 +268,28 @@ final class ZerophoneSettings: ObservableObject {
     /// De laatste wijziging kwam van de klok (tijdelijke opening voorbij), niet van een tik.
     private(set) var lastChangeByClock = false
 
-    private let persists: Bool
-    /// De sleutelhanger was nog op slot bij de start: later opnieuw lezen, en tot dan niets opslaan.
-    /// Anders zouden standaardwaarden de echte instellingen en de pincode overschrijven.
-    private var waitsForKeychain: Bool
+    /// `nil` in tests die niets opslaan.
+    private let storage: StateStorage?
+    private var trust: StateStorage.Trust
 
-    private init() {
-        waitsForKeychain = KeychainBox.isLocked(StoredState.account)
-        var loaded = StoredState.load()
-        _ = Self.applyDue(to: &loaded, now: Date().timeIntervalSince1970)
-        state = loaded
-        persists = true
-        if !waitsForKeychain { loaded.save() }
+    private convenience init() { self.init(storage: StateStorage()) }
+
+    init(storage: StateStorage) {
+        let loaded = storage.load()
+        var first = loaded.state
+        _ = Self.applyDue(to: &first, now: Date().timeIntervalSince1970)
+        state = first
+        trust = loaded.trust
+        self.storage = storage
+        postponed = Set(UserDefaults.standard.stringArray(forKey: Self.postponedKey) ?? [])
+        if trust == .sure { storage.save(first, trust: trust) }
     }
 
     /// Voor tests: begint met deze stand en slaat niets op.
     init(testState: StoredState) {
         state = testState
-        persists = false
-        waitsForKeychain = false
+        trust = .sure
+        storage = nil
     }
 
     var current: SectionSettings {
@@ -286,6 +325,26 @@ final class ZerophoneSettings: ObservableObject {
     /// Het eerste onderdeel waarover de app nu een vraag mag stellen.
     func question(now: Date = Date()) -> FilterSection? {
         FilterSection.allCases.first { awaitsAnswer($0, now: now) }
+    }
+
+    private static let postponedKey = "zerophone.questionsPostponed"
+    private var postponed: Set<String> = []
+
+    private func questionID(_ section: FilterSection) -> String {
+        "\(section.rawValue)@\(state.pendingOpen[section.rawValue] ?? 0)"
+    }
+
+    /// De vraag die de app uit zichzelf mag tonen: één keer per verzoek. Daarna staat hij alleen nog
+    /// bij de schakelaar in de instellingen.
+    func questionToAsk(now: Date = Date()) -> FilterSection? {
+        FilterSection.allCases.first { awaitsAnswer($0, now: now) && !postponed.contains(questionID($0)) }
+    }
+
+    /// Weggeveegd zonder antwoord. Doet niets als er wel is geantwoord.
+    func postponeQuestion(_ section: FilterSection, now: Date = Date()) {
+        guard awaitsAnswer(section, now: now) else { return }
+        postponed.insert(questionID(section))
+        if storage != nil { UserDefaults.standard.set(Array(postponed.suffix(10)), forKey: Self.postponedKey) }
     }
 
     func answer(_ section: FilterSection, _ choice: OpenChoice, now: Date = Date()) {
@@ -436,6 +495,19 @@ final class ZerophoneSettings: ObservableObject {
         return min(max(0, until - now.timeIntervalSince1970), Self.pinLockSeconds(afterFails: state.pinFails))
     }
 
+    /// Is de klok teruggezet, dan ligt het einde soms dagen verder. Zet het op nu plus de wachttijd.
+    private static func capPinLock(in state: inout StoredState, now: Double) {
+        guard let until = state.pinLockedUntil else { return }
+        let latest = now + pinLockSeconds(afterFails: state.pinFails)
+        if until > latest { state.pinLockedUntil = latest }
+    }
+
+    func capPinLock(now: Date = Date()) {
+        var next = state
+        Self.capPinLock(in: &next, now: now.timeIntervalSince1970)
+        store(next, filterChanged: false)
+    }
+
     func recordPinAttempt(ok: Bool, now: Date = Date()) {
         var next = state
         next.pinFails = ok ? 0 : next.pinFails + 1
@@ -465,11 +537,12 @@ final class ZerophoneSettings: ObservableObject {
     /// Voert uit wat aan de beurt is. Aanroepen als de app actief wordt en bij het openen van
     /// de instellingen.
     func applyDue(now: Date = Date()) {
-        if waitsForKeychain, !KeychainBox.isLocked(StoredState.account) {
-            waitsForKeychain = false
-            let stored = StoredState.load()
-            if stored != state {
-                state = stored
+        // Bij de start niet te lezen: nu opnieuw proberen.
+        if trust != .sure, let storage {
+            let loaded = storage.load()
+            trust = loaded.trust
+            if trust == .sure, loaded.state != state {
+                state = loaded.state
                 lastChangeByClock = false
                 revision += 1
             }
@@ -501,6 +574,7 @@ final class ZerophoneSettings: ObservableObject {
             state.pendingDelayHours = nil
             state.pendingDelayAt = nil
         }
+        capPinLock(in: &state, now: now)
         if let at = state.pinResetAt, at <= now {
             state.pinHash = nil
             state.pinSalt = nil
@@ -515,7 +589,7 @@ final class ZerophoneSettings: ObservableObject {
         guard next != state else { return }
         if filterChanged { lastChangeByClock = byClock }
         state = next
-        if persists && !waitsForKeychain { next.save() }
+        storage?.save(next, trust: trust)
         if filterChanged { revision += 1 }
     }
 }
@@ -563,6 +637,7 @@ final class PinStore: ObservableObject {
 
     func verify(_ pin: String, settings: ZerophoneSettings? = nil, now: Date = Date()) -> PinCheck {
         let settings = settings ?? ZerophoneSettings.shared
+        settings.capPinLock(now: now)
         let wait = settings.pinLockRemaining(now: now)
         if wait > 0 { return .locked(seconds: Int(wait.rounded(.up))) }
         guard let salt = settings.state.pinSalt, let stored = settings.state.pinHash else { return .ok }
