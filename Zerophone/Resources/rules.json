@@ -61,7 +61,7 @@
       },
       "health": {
         "languages": ["nl", "en"],
-        "ignoreLabels": ["Sponsored", "Gesponsord", "Following", "Volgend"]
+        "ignoreLabels": ["Sponsored", "Gesponsord", "Following", "Volgend", "Original audio", "Origineel geluid"]
       }
     },
     "snapchat": {

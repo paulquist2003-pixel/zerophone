@@ -62,6 +62,7 @@ const GEWOON = [
   { name: 'foutpagina', path: '/', html: '<main><h2>Er is iets misgegaan</h2><button>Opnieuw laden</button></main>' },
   { name: 'nieuw account zonder posts, met voorgestelde accounts', path: '/', html: `<main><h2>Welkom</h2>${suggestedRow}</main>` },
   { name: 'vier advertenties met Gesponsord', path: '/', html: feed(friends(4, { extra: '<button>Gesponsord</button>' }), friends(5)), ok: ['feed'], stil: ['suggested'] },
+  { name: 'reels van vrienden met Origineel geluid', path: '/', html: feed(friends(9, { extra: '<button>Origineel geluid</button>' })), ok: ['feed'], stil: ['suggested'] },
   { name: 'vier posts van dezelfde vriend, naam als knop', path: '/', html: feed(times(9, () => post('anna', { extra: '<span role="button">anna</span>' }))), ok: ['feed'], stil: ['suggested'] },
   { name: 'post met meer foto\'s naast elkaar', path: '/', html: feed(friends(3, { media: `<div style="display:flex;overflow:hidden">${times(5, () => img('flex:none;width:100%;height:390px'))}</div>` })), ok: ['feed'] },
   { name: 'uitgelogd', path: '/', html: `<main><a href="/accounts/login/">Log in</a>${times(4, () => img('width:100%;height:390px;display:block'))}</main>` },
