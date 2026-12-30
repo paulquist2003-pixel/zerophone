@@ -20,12 +20,13 @@ enum ZerophoneTexts {
     static let loginTitle = "Instagram kan vragen of jij dit bent"
     static let loginHelp = "Voor Instagram is Zerophone een nieuw apparaat. Daarom kun je bij het inloggen een code of een melding krijgen. Heb je net zelf ingelogd, bevestig dan dat jij het was. Kreeg je een melding terwijl je niet inlogde, bevestig dan niets en wijzig je wachtwoord."
 
+    /// Verwijderen staat voorop: volgens Apple geldt een tijdslimiet ook voor de website van een app,
+    /// en die gebruikt Zerophone. Op een iPhone nog niet getest.
     static let screenTimeSteps = [
         "Log eerst hier in Zerophone in.",
-        "Open Instellingen > Schermtijd > Tijdslimieten. In iOS 26 en ouder heet dat Applimieten.",
-        "Kies Instagram en stel 1 minuut in. Kun je alleen hele categorieën kiezen, verwijder dan liever de Instagram-app.",
-        "Laat iemand anders de Schermtijd-toegangscode kiezen. Anders tik je de limiet in een zwak moment zelf weg.",
-        "Open daarna Zerophone. Blijft Instagram ook hier dicht, haal de limiet dan weg en verwijder de Instagram-app."
+        "Houd het Instagram-icoon ingedrukt en verwijder de app. Je account en je berichten blijven bestaan. Concepten die je in de app had bewaard, gaan weg.",
+        "Wil je de app houden? Zet dan in Instellingen > Schermtijd een limiet van 1 minuut op Instagram. Laat iemand anders de toegangscode kiezen.",
+        "Blijft Instagram met die limiet ook in Zerophone dicht, haal hem dan weg."
     ]
 
     static let disclaimer = "Zerophone is niet gelieerd aan, goedgekeurd door of gesponsord door Instagram of Meta Platforms. Instagram is een merk van de eigenaar. Zerophone toont de openbare website van de dienst; je logt in op hun eigen inlogpagina en Zerophone slaat geen wachtwoorden op en stuurt geen gegevens naar eigen servers."
