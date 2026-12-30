@@ -859,6 +859,23 @@ async function testFeedEnd() {
   check('kaarten volgen de tekstgrootte van iOS, met een maximum', card().children.length === 1 && card().firstChild.tagName === 'SPAN' &&
     /#sv-feed-end\{[^}]*font:-apple-system-headline/.test(d.getElementById('sv-style').textContent) &&
     /#sv-gate-card span\{font-size:min\(1em,28px\)\}/.test(d.getElementById('sv-style').textContent));
+  // Voorlezen pas als de kaart in beeld komt, niet als het einde ver onder het scherm geladen is.
+  const far = makeEnv({
+    url: 'https://www.instagram.com/',
+    html: '<main>' + post('g1') + post('x1') + post('x2', 'Volgen') + post('x3', 'Volgen') + post('x4', 'Volgen') + post('x5', 'Volgen') + '</main>',
+  });
+  const x1 = far.d.getElementById('x1');
+  let farTop = 3000;
+  x1.getBoundingClientRect = () => rect(0, farTop, 390, 6000);
+  x1.querySelector('header').innerHTML = '<div role="button">Volgen</div>';
+  await sleep(400);
+  check('einde geladen maar nog niet in beeld: wel feedEnd, geen feedEndShown', far.byType('feedEnd').length === 1 && far.byType('feedEndShown').length === 0, far.messages);
+  farTop = 700;
+  far.d.dispatchEvent(new far.w.Event('scroll'));
+  await sleep(60);
+  far.d.dispatchEvent(new far.w.Event('scroll'));
+  await sleep(60);
+  check('kaart in beeld: één keer feedEndShown met de code van de tekst', far.byType('feedEndShown').length === 1 && far.byType('feedEndShown')[0].code === 'endText', far.messages);
   check('css voor de eindkaart aanwezig', /#sv-feed-end\{position:fixed/.test(d.getElementById('sv-style').textContent));
 
   // Nog meer voorgestelde posts: blijft één blok, geen tweede bericht

@@ -39,6 +39,8 @@ struct OnboardingView: View {
     @State private var page = 0
     /// VoiceOver gaat mee naar de titel van de nieuwe pagina; anders blijft hij op de knop staan.
     @AccessibilityFocusState private var focusedPage: Int?
+    /// Gewisseld vanaf de bolletjes: daar blijven staan, zodat je kunt doorvegen.
+    @State private var keepFocus = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let lastPage = 2
 
@@ -51,6 +53,7 @@ struct OnboardingView: View {
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             .task(id: page) {
+                if keepFocus { keepFocus = false; return }
                 guard page > 0 || focusedPage != nil else { return }   // bij het openen kiest iOS zelf
                 try? await Task.sleep(nanoseconds: 500_000_000)        // tot de pagina er staat
                 if !Task.isCancelled { focusedPage = page }
@@ -70,9 +73,9 @@ struct OnboardingView: View {
             .accessibilityValue("\(page + 1) van \(lastPage + 1)")
             .accessibilityAdjustableAction { direction in
                 switch direction {
-                case .increment: go(to: min(page + 1, lastPage))
-                case .decrement: go(to: max(page - 1, 0))
-                @unknown default: break
+                case .increment where page < lastPage: keepFocus = true; go(to: page + 1)
+                case .decrement where page > 0: keepFocus = true; go(to: page - 1)
+                default: break
                 }
             }
 

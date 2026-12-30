@@ -242,7 +242,7 @@
   var END_ROOM_PX = 240;     // ruimte onderaan het scherm voor de eindkaart
   var END_PROPS = ['visibility', 'pointer-events', 'height', 'min-height', 'overflow'];
   var endAfter = ff && ff.endAfterHidden > 0 ? ff.endAfterHidden : 0;
-  var feedEnd = { ended: false, el: null, card: null, raf: 0, listening: false };
+  var feedEnd = { ended: false, shown: false, el: null, card: null, raf: 0, listening: false };
 
   // De rij verborgen posts onderaan de feed: de eerste daarvan en het aantal.
   function trailingHiddenRun() {
@@ -285,9 +285,8 @@
 
   // In een span: alleen zo kan de letter van de kaart meegroeien en toch een maximum hebben.
   function setCardText(card, text) {
-    var span = document.createElement('span');
-    span.textContent = text;
-    card.appendChild(span);
+    var span = card.firstChild || card.appendChild(document.createElement('span'));
+    if (span.textContent !== text) span.textContent = text;
   }
 
   function hideEndCard() {
@@ -306,6 +305,9 @@
     if (!c.isConnected) document.documentElement.appendChild(c);
     c.style.top = Math.round(top) + 'px';
     c.style.display = 'block';
+    // Pas nu voorlezen: 'feedEnd' komt al als het einde geladen is, soms ver onder het scherm.
+    // De code zegt welke tekst er op de kaart staat; de tekst zelf kent Swift.
+    if (!feedEnd.shown) { feedEnd.shown = true; post({ type: 'feedEndShown', code: 'endText' }); }
   }
 
   // Eindkaart op zijn plek zetten en voorkomen dat je de lege ruimte in scrolt.
@@ -343,6 +345,7 @@
     hideEndCard();
     listenEndScroll(false);
     feedEnd.ended = false;
+    feedEnd.shown = false;
   }
 
   function updateFeedEnd() {

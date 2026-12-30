@@ -741,7 +741,10 @@ extension WebViewStore: WKScriptMessageHandler {
             }
         case "feedEnd":
             StatsStore.shared.record(.feedEnd)
-            if let text = currentRules?.feedFilter?.endText { VoiceOver.say(text) }
+        case "feedEndShown":   // de eindkaart komt in beeld
+            if body["code"] as? String == "endText", let text = currentRules?.feedFilter?.endText {
+                VoiceOver.say(text)
+            }
         case "ready":
             markReady()
         case "searchFallback":
