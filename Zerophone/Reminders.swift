@@ -119,11 +119,22 @@ final class ReminderStore: NSObject, ObservableObject {
 }
 
 extension ReminderStore: UNUserNotificationCenterDelegate {
+    // Bewust niet de async-variant: die meldt zich op een achtergrondthread af, en dan breekt UIKit
+    // de app af zodra iemand op een herinnering tikt (gezien in de simulator, iOS 27.2).
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
-                                            didReceive response: UNNotificationResponse) async {
-        guard response.notification.request.identifier.hasPrefix(Self.idPrefix),
-              response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
-        await MainActor.run { ReminderStore.shared.openMessages = true }
+                                            didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
+        let ours = response.notification.request.identifier.hasPrefix(Self.idPrefix)
+            && response.actionIdentifier == UNNotificationDefaultActionIdentifier
+        Self.finishTap(ours: ours, done: completionHandler)
+    }
+
+    /// Op welke thread iOS ons ook aanroept: afronden gebeurt op de hoofdthread.
+    nonisolated static func finishTap(ours: Bool, done: @escaping () -> Void) {
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated { if ours { ReminderStore.shared.openMessages = true } }
+            done()
+        }
     }
 }
 
