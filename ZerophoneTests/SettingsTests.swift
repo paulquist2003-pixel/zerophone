@@ -357,6 +357,18 @@ final class StorageTests: XCTestCase {
         XCTAssertEqual(s.question(now: due), .blockReels, "in de instellingen blijft hij staan")
     }
 
+    /// Afmelden op een andere thread liet de app crashen na een tik op een herinnering.
+    func testTikOpHerinneringEindigtOpDeHoofdthread() {
+        let done = expectation(description: "afgemeld")
+        DispatchQueue.global().async {
+            ReminderStore.finishTap(ours: false) {
+                XCTAssertTrue(Thread.isMainThread)
+                done.fulfill()
+            }
+        }
+        wait(for: [done], timeout: 5)
+    }
+
     func testKijkmomentenOpnieuwLezen() {
         let name = "test.kijkmomenten"
         let defaults = UserDefaults(suiteName: name)!
