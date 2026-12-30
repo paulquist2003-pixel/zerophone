@@ -19,7 +19,9 @@ final class AppLock: ObservableObject {
     @Published private var settled = false
     /// Geen toestemming of geen keuze: een slot dat aan staat, werkt dan niet. Komt de toestemming
     /// terug, dan gaat dit vanzelf weg en doet `sync` het slot weer dicht.
-    var needsRepair: Bool { !demo && settled && (!allowed || tokens.isEmpty) }
+    var needsRepair: Bool {
+        !demo && settled && ZerophoneSettings.shared.isOn(.lockApp) && (!allowed || tokens.isEmpty)
+    }
 
     private var watcher: AnyCancellable?
     /// Voor schermafdrukken: in de simulator geeft iOS deze toestemming nooit.

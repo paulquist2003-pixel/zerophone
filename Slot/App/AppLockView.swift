@@ -97,7 +97,7 @@ struct AppLockWarning: View {
     @ObservedObject private var settings = ZerophoneSettings.shared
 
     var body: some View {
-        if settings.isOn(.lockApp) && lock.needsRepair {
+        if lock.needsRepair {
             Section {
                 NavigationLink { AppLockView() } label: {
                     Label("Het slot op de Instagram-app werkt niet meer", systemImage: "lock.open")

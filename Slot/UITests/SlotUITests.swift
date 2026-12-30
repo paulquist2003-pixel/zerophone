@@ -28,6 +28,8 @@ final class SlotUITests: XCTestCase {
         app.buttons["Zet de echte app vast"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Geef toestemming"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["Kies de app"].isEnabled)
+        sleep(4)   // na 3 seconden oordeelt de app of een slot stuk is; hier stond er nog geen aan
+        XCTAssertTrue(app.staticTexts["Tik je straks uit gewoonte op Instagram, dan zie je een blokkeerscherm met een knop naar Zerophone."].exists)
         shot("20-slot-begin")
     }
 
