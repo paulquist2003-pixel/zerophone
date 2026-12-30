@@ -131,9 +131,9 @@ final class HealthWebTests: XCTestCase {
         store = nil
     }
 
-    private func load(_ path: String, _ body: String) {
+    private func load(_ path: String, _ body: String, host: String = "www.instagram.com") {
         store.webView.loadHTMLString("<!doctype html><html lang=\"nl\"><head><meta name=\"viewport\" content=\"width=device-width\"></head><body style=\"margin:0\">\(body)</body></html>",
-                                     baseURL: URL(string: "https://www.instagram.com" + path)!)
+                                     baseURL: URL(string: "https://" + host + path)!)
     }
 
     /// Een beeld in de pagina zelf, zodat er geen netwerk nodig is.
@@ -158,6 +158,16 @@ final class HealthWebTests: XCTestCase {
         await expect(.feed, .ok)
         await expect(.suggested, .ok)
         await expect(.script, .ok)
+    }
+
+    /// Links in berichten lopen via l.instagram.com. Daar draait het filter niet, en dat is goed.
+    func testTussenpaginaGeeftGeenAlarm() async {
+        load("/", "<title>klaar</title><p>Je verlaat Instagram</p>", host: "l.instagram.com")
+        let end = Date().addingTimeInterval(90)
+        while store.webView.title != "klaar" && Date() < end { try? await Task.sleep(nanoseconds: 200_000_000) }
+        XCTAssertEqual(store.webView.title, "klaar")
+        try? await Task.sleep(nanoseconds: 3_000_000_000)
+        XCTAssertEqual(HealthStore.shared.results(.script), [])
     }
 
     func testHernoemdeVolgenKnopValtOp() async {

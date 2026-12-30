@@ -29,6 +29,17 @@ enum Platform: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Hosts van het platform die niet de site zelf zijn. De regels voor paden gelden daar niet: het pad
+    /// van de tussenpagina voor links in berichten (l.instagram.com/?u=...) is "/", net als de feed.
+    /// Alleen namen die we kennen; op elke andere host blijft het filter gelden.
+    var otherHosts: [String] {
+        self == .instagram
+            ? ["l.instagram.com", "help.instagram.com", "about.instagram.com", "privacycenter.instagram.com"]
+            : []
+    }
+
+    func isOtherHost(_ host: String?) -> Bool { otherHosts.contains(host?.lowercased() ?? "") }
+
     /// Snapchat for Web is gebouwd voor desktopbrowsers; op een mobiele user agent
     /// stuurt de site je naar de App Store. Daarom laden we Snapchat als desktopsite.
     var usesDesktopSite: Bool { self == .snapchat }

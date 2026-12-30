@@ -221,7 +221,7 @@ struct PrivacyView: View {
                 Button("Uitloggen en gegevens wissen", role: .destructive) { confirmClear = true }
                     .disabled(clearing)
             } footer: {
-                Text("Haalt je Instagram-login en alles wat de website heeft opgeslagen van dit toestel. Je instellingen in Zerophone blijven staan.")
+                Text("Haalt je Instagram-login en alles wat de website heeft opgeslagen van dit toestel. Je instellingen in Zerophone blijven staan. Bij Instagram zelf kan deze sessie nog in je lijst met ingelogde apparaten staan.")
             }
         }
         .navigationTitle("Privacy")

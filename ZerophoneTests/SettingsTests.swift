@@ -255,4 +255,96 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(UsageStore.averageMinutes([day(0): 600, day(1): 1800], running: 0, now: now), 20)
         XCTAssertEqual(UsageStore.averageMinutes([day(0): 4200, day(30): 9000], running: 0, now: now), 10)
     }
+
+    // MARK: Opslag
+
+    private func storage(_ read: KeychainBox.ReadResult, _ written: @escaping (Data) -> Bool = { _ in true }) -> StateStorage {
+        let name = "test.opslag"
+        let defaults = UserDefaults(suiteName: name)!
+        return StateStorage(read: { read }, write: written, defaults: defaults)
+    }
+
+    private func clearStorage() { UserDefaults(suiteName: "test.opslag")!.removePersistentDomain(forName: "test.opslag") }
+
+    private func withPin() -> StoredState {
+        var state = StoredState()
+        state.pinHash = "h"
+        state.pinSalt = "s"
+        return state
+    }
+
+    func testOnleesbareSleutelhangerWordtNietOverschreven() {
+        for result in [KeychainBox.ReadResult.locked, .failed, .found(Data("kapot".utf8))] {
+            clearStorage()
+            var writes = 0
+            let s = ZerophoneSettings(storage: storage(result) { _ in writes += 1; return true })
+            s.set(.blockStories, true)
+            XCTAssertEqual(writes, 0)
+        }
+        clearStorage()
+    }
+
+    func testSleutelhangerLaterWelLeesbaar() throws {
+        clearStorage()
+        let saved = try JSONEncoder().encode(withPin())
+        var result = KeychainBox.ReadResult.failed
+        var box = storage(.missing)
+        box.read = { result }
+        let s = ZerophoneSettings(storage: box)
+        XCTAssertFalse(s.hasPin)
+        result = .found(saved)
+        s.applyDue()
+        XCTAssertTrue(s.hasPin)
+        clearStorage()
+    }
+
+    func testMislukteSchrijfactieGaatNietVerloren() throws {
+        clearStorage()
+        let old = try JSONEncoder().encode(StoredState())
+        let s = ZerophoneSettings(storage: storage(.found(old)) { _ in false })
+        s.setPin(hash: "h", salt: "s")
+        XCTAssertTrue(ZerophoneSettings(storage: storage(.found(old)) { _ in false }).hasPin)
+        clearStorage()
+    }
+
+    func testEersteKeerWordtOpgeslagen() {
+        clearStorage()
+        var writes = 0
+        _ = ZerophoneSettings(storage: storage(.missing) { _ in writes += 1; return true })
+        XCTAssertEqual(writes, 1)
+        clearStorage()
+    }
+
+    /// Vijf fouten terwijl de klok een dag voorloopt, daarna de klok goed gezet.
+    func testPinWachttijdNaTerugzettenVanDeKlok() {
+        let s = ZerophoneSettings(testState: withPin())
+        for _ in 0..<5 { s.recordPinAttempt(ok: false, now: after(hours: 24)) }
+        s.capPinLock(now: t0)
+        XCTAssertEqual(s.pinLockRemaining(now: t0), 60)
+        XCTAssertEqual(s.pinLockRemaining(now: t0.addingTimeInterval(61)), 0)
+    }
+
+    func testWeggeveegdeVraagKomtNietTerug() {
+        let s = ZerophoneSettings(testState: StoredState())
+        s.set(.blockReels, false, now: t0)
+        let due = after(hours: 48)
+        XCTAssertEqual(s.questionToAsk(now: due), .blockReels)
+        s.postponeQuestion(.blockReels, now: due)
+        XCTAssertNil(s.questionToAsk(now: due))
+        XCTAssertEqual(s.question(now: due), .blockReels, "in de instellingen blijft hij staan")
+    }
+
+    func testKijkmomentenOpnieuwLezen() {
+        let name = "test.kijkmomenten"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        let store = ReminderStore(defaults: defaults)
+        XCTAssertFalse(store.isOn)
+        defaults.set(true, forKey: "zerophone.reminders.on")
+        defaults.set([600], forKey: "zerophone.reminders.times")
+        store.reload()
+        XCTAssertTrue(store.isOn)
+        XCTAssertEqual(store.times, [600])
+        defaults.removePersistentDomain(forName: name)
+    }
 }

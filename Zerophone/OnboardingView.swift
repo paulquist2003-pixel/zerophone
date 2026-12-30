@@ -22,9 +22,10 @@ enum ZerophoneTexts {
 
     static let screenTimeSteps = [
         "Log eerst hier in Zerophone in.",
-        "Open Instellingen > Schermtijd > Applimieten > Voeg limiet toe.",
-        "Kies Instagram en stel 1 minuut in.",
-        "Laat iemand anders de Schermtijd-toegangscode kiezen. Anders tik je de limiet in een zwak moment zelf weg."
+        "Open Instellingen > Schermtijd > Tijdslimieten. In iOS 26 en ouder heet dat Applimieten.",
+        "Kies Instagram en stel 1 minuut in. Kun je alleen hele categorieën kiezen, verwijder dan liever de Instagram-app.",
+        "Laat iemand anders de Schermtijd-toegangscode kiezen. Anders tik je de limiet in een zwak moment zelf weg.",
+        "Open daarna Zerophone. Blijft Instagram ook hier dicht, haal de limiet dan weg en verwijder de Instagram-app."
     ]
 
     static let disclaimer = "Zerophone is niet gelieerd aan, goedgekeurd door of gesponsord door Instagram of Meta Platforms. Instagram is een merk van de eigenaar. Zerophone toont de openbare website van de dienst; je logt in op hun eigen inlogpagina en Zerophone slaat geen wachtwoorden op en stuurt geen gegevens naar eigen servers."

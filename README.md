@@ -141,7 +141,7 @@ te zien of de code compileert, zonder secrets.
 ## De officiële apps afschermen (handmatig, voor nu)
 
 Zonder deze stap tik je uit gewoonte toch weer op het Instagram-icoon.
-Instellingen > Schermtijd > Applimieten > voeg Instagram en Snapchat toe met een
+Instellingen > Schermtijd > Tijdslimieten (iOS 26 en ouder: Applimieten) > voeg Instagram en Snapchat toe met een
 limiet van 1 minuut, en stel een Schermtijd-toegangscode in die iemand anders kiest.
 In fase 2 bouwen we dit in de app zelf (FamilyControls).
 
