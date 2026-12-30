@@ -41,6 +41,9 @@ final class WebViewStore: NSObject, ObservableObject {
     static let loginURL = URL(string: "https://www.instagram.com/accounts/login/?next=%2Fdirect%2Finbox%2F")!
     private static let signedInKey = "zerophone.signedIn"
     private var sentToLogin = false
+    private var justSignedIn = false
+    /// Lukte de laatste sprong naar feed of berichten zonder herladen? Staat in "Deel controle".
+    private var lastVisitInPlace: Bool?
     /// Na zo lang weg te zijn geweest begin je weer in de inbox (als je dat zo hebt gekozen).
     static let awayLimit: TimeInterval = 30 * 60
 
@@ -79,13 +82,39 @@ final class WebViewStore: NSObject, ObservableObject {
                 $0.name == "sessionid" && !$0.value.isEmpty && $0.domain.hasSuffix("instagram.com")
             }
             Task { @MainActor [weak self] in
+                let before = UserDefaults.standard.object(forKey: Self.signedInKey) as? Bool
                 UserDefaults.standard.set(signedIn, forKey: Self.signedInKey)
+                if before == false, signedIn { self?.justSignedIn = true }
+                if let url = self?.webView.url, self?.platform.isOtherHost(url.host) == false {
+                    self?.applyLoginChoice(path: url.path)
+                }
                 guard let self, !self.sentToLogin, let url = self.webView.url,
                       self.currentRules?.isAllowedHost(url.host) == true,
                       Self.needsLogin(path: url.path, signedIn: signedIn) else { return }
                 self.sentToLogin = true
                 self.webView.load(URLRequest(url: self.messagesURL))
             }
+        }
+    }
+
+    enum AfterLogin { case wait, openInbox, stay }
+
+    /// Net ingelogd: op de feed beland, dan naar de inbox als dat de keuze is. Tijdens het inloggen
+    /// nog wachten; is iemand zelf al ergens anders, dan niet ingrijpen.
+    static func afterLogin(path: String) -> AfterLogin {
+        let p = PlatformRules.normalized(path)
+        if ["/accounts/", "/challenge/", "/oauth/"].contains(where: { p.hasPrefix($0) }) { return .wait }
+        return p == "/" ? .openInbox : .stay
+    }
+
+    private func applyLoginChoice(path: String) {
+        guard justSignedIn else { return }
+        switch Self.afterLogin(path: path) {
+        case .wait: return
+        case .stay: justSignedIn = false
+        case .openInbox:
+            justSignedIn = false
+            if startURL == Self.inboxURL { openMessages() }
         }
     }
 
@@ -242,6 +271,7 @@ final class WebViewStore: NSObject, ObservableObject {
         lastSnapshot = nil
         resumeSnapshot = nil
         sentToLogin = false
+        justSignedIn = false
         lastWasSingleView = false
         lastHandledPath = nil
         loadProblem = nil
@@ -271,6 +301,10 @@ final class WebViewStore: NSObject, ObservableObject {
         } else {
             problem = .other
         }
+        show(problem)
+    }
+
+    private func show(_ problem: LoadProblem) {
         if hasCommittedPage {
             markReady()   // de oude pagina blijft staan; geen laadscherm eroverheen houden
             showBanner(problem.title)
@@ -311,7 +345,8 @@ final class WebViewStore: NSObject, ObservableObject {
         }
 
         currentRules = platformRules
-        let env = "window.__SV_ENV = {\"lockZoom\":\(platform.locksZoom)};\n"
+        let hosts = platform.otherHosts.map { "\"\($0)\"" }.joined(separator: ",")
+        let env = "window.__SV_ENV = {\"lockZoom\":\(platform.locksZoom),\"otherHosts\":[\(hosts)]};\n"
         let source = "window.__SV_CONFIG = \(configJSON);\n" + env + js
         controller.addUserScript(
             WKUserScript(source: source, injectionTime: .atDocumentStart,
@@ -334,7 +369,8 @@ final class WebViewStore: NSObject, ObservableObject {
         }
         // Staat er nu een pagina open die net dicht is gezet, dan houdt het filter het herladen
         // zelf tegen en zou de pagina blijven staan: ga dan naar de startpagina.
-        if let rules = currentRules, rules.isBlocked(path: url.path) || rules.redirect(for: url.path) != nil {
+        if let rules = currentRules, !platform.isOtherHost(url.host),
+           rules.isBlocked(path: url.path) || rules.redirect(for: url.path) != nil {
             webView.load(URLRequest(url: startURL))
         } else {
             webView.reload()
@@ -352,6 +388,8 @@ final class WebViewStore: NSObject, ObservableObject {
             showBanner("Deze pagina opent niet in Zerophone")
             return
         }
+        if platform.isOtherHost(url.host) { return }
+        applyLoginChoice(path: url.path)
         handleRoute(url.path)
         // filter.js ziet pushState van de site niet zelf (eigen JavaScript-wereld).
         webView.evaluateJavaScript("window.__SV_route && window.__SV_route(); null", in: nil, in: Self.filterWorld)
@@ -378,6 +416,7 @@ final class WebViewStore: NSObject, ObservableObject {
     /// hoeft niet heel Instagram opnieuw te laden. Staat die knop er niet of doet hij niets, dan
     /// gewoon een volledige lading. Of de knoppen er ingelogd zo staan, is niet gecontroleerd.
     private func visit(_ target: URL) {
+        lastVisitInPlace = false
         guard isReady, loadProblem == nil, let from = webView.url, from.host == target.host else {
             webView.load(URLRequest(url: target))
             return
@@ -400,7 +439,10 @@ final class WebViewStore: NSObject, ObservableObject {
             if (clicked as? Bool) == true {
                 for _ in 0..<12 {
                     // Ergens anders beland (ook als de gebruiker zelf tikte): niet meer ingrijpen.
-                    if self.webView.url?.path != from.path { return }
+                    if let now = self.webView.url?.path, now != from.path {
+                        self.lastVisitInPlace = PlatformRules.normalized(now) == path
+                        return
+                    }
                     try? await Task.sleep(nanoseconds: 100_000_000)
                 }
             }
@@ -482,7 +524,8 @@ final class WebViewStore: NSObject, ObservableObject {
               let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             return "geen pagina geladen"
         }
-        return dict.sorted { $0.key < $1.key }
+        let visit = lastVisitInPlace.map { $0 ? "ja" : "nee" } ?? "nog niet geprobeerd"
+        return "sprong zonder herladen: \(visit)\n" + dict.sorted { $0.key < $1.key }
             .map { key, value in
                 if let number = value as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() {
                     return "\(key): \(number.boolValue ? "ja" : "nee")"
@@ -503,10 +546,12 @@ final class WebViewStore: NSObject, ObservableObject {
 
     /// Waar als er net getikt is; die tik is daarna verbruikt.
     private func useTap() -> Bool {
-        guard Date().timeIntervalSince(lastTapAt) < Self.tapWindow else { return false }
+        guard tappedRecently else { return false }
         lastTapAt = .distantPast
         return true
     }
+
+    private var tappedRecently: Bool { Date().timeIntervalSince(lastTapAt) < Self.tapWindow }
 
     /// Een echte tik in de pagina (bericht 'tap' uit filter.js, alleen bij `isTrusted`).
     func noteTap() { lastTapAt = Date() }
@@ -627,11 +672,18 @@ final class WebViewStore: NSObject, ObservableObject {
 /// Waarom de eerste pagina niet laadt, met de tekst voor het foutscherm.
 enum LoadProblem {
     case offline, screenTime, other
+    /// De naam van de site die weigert: Instagram, of Facebook tijdens het inloggen.
+    case refused(String)
+
+    /// Te veel verzoeken (429) of een storing bij Instagram. Zulke antwoorden zijn vaak een lege
+    /// pagina. Andere foutcodes, zoals 404, hebben een eigen pagina van de site.
+    static func isRefusal(status: Int) -> Bool { status == 429 || (500...599).contains(status) }
 
     var title: String {
         switch self {
         case .offline: return "Geen verbinding"
         case .screenTime: return "Geblokkeerd door Schermtijd"
+        case .refused(let site): return "\(site) geeft geen antwoord"
         case .other: return "Instagram laadt niet"
         }
     }
@@ -645,7 +697,8 @@ enum LoadProblem {
                 return "Misschien blokkeert het slot op de Instagram-app ook Zerophone. Zet het in de instellingen uit; de eerste tien minuten kan dat direct."
             }
             #endif
-            return "Staat instagram.com bij de websitelimieten van Schermtijd? Haal hem daar weg: de limiet hoort op de app, niet op de website."
+            return "Een limiet op Instagram in Schermtijd kan ook de website blokkeren, en die gebruikt Zerophone. Haal de limiet weg. Je kunt ook de Instagram-app verwijderen, dan is de limiet niet nodig."
+        case .refused(let site): return "\(site) heeft een storing of laat je verbinding even niet toe. Wacht een paar minuten. Gebruik je een VPN, zet die dan uit."
         case .other: return "Probeer het over een tijdje opnieuw."
         }
     }
@@ -654,7 +707,7 @@ enum LoadProblem {
         switch self {
         case .offline: return "wifi.slash"
         case .screenTime: return "hourglass"
-        case .other: return "exclamationmark.triangle"
+        case .refused, .other: return "exclamationmark.triangle"
         }
     }
 }
@@ -725,8 +778,9 @@ extension WebViewStore: WKNavigationDelegate {
         guard scheme == "https" || scheme == "http" else {
             if ["mailto", "tel", "sms"].contains(scheme) {
                 openAfterTap(url)
-            } else if useTap() {
-                // Alleen bij een tik: anders voelt de knop kapot. Pogingen van de pagina zelf blijven stil.
+            } else if tappedRecently {
+                // Alleen bij een tik: anders voelt de knop kapot. Pogingen van de pagina zelf blijven
+                // stil. De tik blijft geldig: vaak volgt meteen de gewone weblink.
                 showBanner("De \(platform.displayName)-app openen staat uit")
             }
             return .cancel
@@ -747,6 +801,8 @@ extension WebViewStore: WKNavigationDelegate {
             return .cancel
         }
 
+        if platform.isOtherHost(url.host) { return .allow }
+
         if let target = rules.redirect(for: url.path) {
             DispatchQueue.main.async { [weak self] in self?.load(path: target) }
             return .cancel
@@ -766,6 +822,25 @@ extension WebViewStore: WKNavigationDelegate {
         }
 
         return .allow
+    }
+
+    func handleRefusal(_ response: HTTPURLResponse) -> Bool {
+        guard LoadProblem.isRefusal(status: response.statusCode) else { return false }
+        endRefreshing()
+        let host = response.url?.host?.lowercased() ?? ""
+        show(.refused(host.hasSuffix("facebook.com") ? "Facebook" : platform.displayName))
+        return true
+    }
+
+    /// Weigert Instagram de pagina, dan geen leeg wit scherm maar uitleg.
+    func webView(_ webView: WKWebView,
+                 decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {
+        if navigationResponse.isForMainFrame,
+           let http = navigationResponse.response as? HTTPURLResponse,
+           handleRefusal(http) {
+            return .cancel
+        }
+        return navigationResponse.canShowMIMEType ? .allow : .cancel
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {

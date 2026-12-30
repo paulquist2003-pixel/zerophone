@@ -10,14 +10,16 @@ import ManagedSettings
 final class AppLock: ObservableObject {
     static let shared = AppLock()
     static let maxApps = 50   // grens van Apple voor losse apps
-    private static let repairKey = "zerophone.slot.repair"
     private static let activity = DeviceActivityName("slot.open")
 
     @Published private(set) var allowed = false
     @Published private(set) var tokens = LockBox.tokens
     @Published private(set) var problem: String?
-    /// Het slot staat aan, maar iOS geeft geen toestemming meer: opnieuw toestaan en kiezen.
-    @Published private(set) var needsRepair = UserDefaults.standard.bool(forKey: repairKey)
+    /// Bij de start meldt iOS soms even "geen toestemming" terwijl die er wel is; pas daarna oordelen.
+    @Published private var settled = false
+    /// Geen toestemming of geen keuze: een slot dat aan staat, werkt dan niet. Komt de toestemming
+    /// terug, dan gaat dit vanzelf weg en doet `sync` het slot weer dicht.
+    var needsRepair: Bool { !demo && settled && (!allowed || tokens.isEmpty) }
 
     private var watcher: AnyCancellable?
     /// Voor schermafdrukken: in de simulator geeft iOS deze toestemming nooit.
@@ -40,8 +42,11 @@ final class AppLock: ObservableObject {
 
     var hasChoice: Bool { demo || !tokens.isEmpty }
 
-    /// Kiezen kan niet zolang het slot werkt: anders haal je Instagram er zo weer uit.
-    var canChoose: Bool { !ZerophoneSettings.shared.isOn(.lockApp) || tokens.isEmpty || needsRepair }
+    /// Staat het slot aan, dan komt een keuze erbij en gaat er nooit iets af: anders haal je
+    /// Instagram er zo uit, zonder bedenktijd of pincode.
+    nonisolated static func merged<T>(_ old: Set<T>, _ new: Set<T>, locked: Bool) -> Set<T> {
+        locked ? old.union(new) : new
+    }
 
     func requestAccess() async {
         problem = nil
@@ -55,12 +60,12 @@ final class AppLock: ObservableObject {
     }
 
     func choose(_ selection: FamilyActivitySelection) {
-        guard canChoose else { return }
-        let chosen = selection.applicationTokens
-        guard !chosen.isEmpty else {
-            problem = "Kies de app Instagram zelf, niet een hele categorie."
+        guard !selection.applicationTokens.isEmpty else {
+            // Niets gekozen is gewoon annuleren.
+            if !selection.categoryTokens.isEmpty { problem = "Kies de app Instagram zelf, niet een hele categorie." }
             return
         }
+        let chosen = Self.merged(tokens, selection.applicationTokens, locked: ZerophoneSettings.shared.isOn(.lockApp))
         guard chosen.count <= Self.maxApps else {
             problem = "Kies hooguit \(Self.maxApps) apps."
             return
@@ -68,32 +73,43 @@ final class AppLock: ObservableObject {
         problem = nil
         tokens = chosen
         LockBox.tokens = chosen
-        setRepair(false)
         sync(ZerophoneSettings.shared.state)
     }
 
-    /// Bij de start meldt iOS soms even "geen toestemming" terwijl die er wel is. Daarom wachten.
+    /// Aanroepen als de app actief wordt.
     func checkAccess() async {
-        guard !demo, ZerophoneSettings.shared.isOn(.lockApp) else { return }
         try? await Task.sleep(nanoseconds: 3_000_000_000)
-        guard !Task.isCancelled, ZerophoneSettings.shared.isOn(.lockApp) else { return }
-        if !allowed || tokens.isEmpty { setRepair(true) }
+        guard !Task.isCancelled else { return }
+        settled = true
+        sync(ZerophoneSettings.shared.state)   // ook als de instellingen pas later te lezen waren
+    }
+
+    enum Action: Equatable { case close, open, openUntil(Double), wait }
+
+    /// Dichtdoen mag altijd; opendoen alleen als de instellingen zeker gelezen zijn.
+    nonisolated static func action(for state: StoredState, certain: Bool) -> Action {
+        if state.lockApp { return .close }
+        guard certain else { return .wait }
+        return state.openUntil[FilterSection.lockApp.rawValue].map { .openUntil($0) } ?? .open
     }
 
     /// Brengt iOS in de stand die de instellingen voorschrijven. Vaker aanroepen kan geen kwaad.
     func sync(_ state: StoredState) {
         guard allowed, !demo else { return }   // zonder toestemming kan iOS om een toegangscode vragen
-        if state.lockApp {
+        switch Self.action(for: state, certain: ZerophoneSettings.shared.isCertain) {
+        case .wait:
+            break
+        case .close:
             LockBox.openUntil = nil
             LockBox.close()
             DeviceActivityCenter().stopMonitoring([Self.activity])
-        } else if let until = state.openUntil[FilterSection.lockApp.rawValue] {
+        case .openUntil(let until):
             if LockBox.openUntil != until {
                 LockBox.openUntil = until
                 watchEnd(Date(timeIntervalSince1970: until))
             }
             LockBox.open()
-        } else {
+        case .open:
             LockBox.openUntil = nil
             LockBox.open()
             DeviceActivityCenter().stopMonitoring([Self.activity])
@@ -120,10 +136,5 @@ final class AppLock: ObservableObject {
     nonisolated static func scheduleStart(now: Date, until: Date) -> Date {
         let start = min(now.addingTimeInterval(-60), until.addingTimeInterval(-16 * 60))
         return max(start, until.addingTimeInterval(-24 * 3600 + 60))
-    }
-
-    private func setRepair(_ on: Bool) {
-        needsRepair = on
-        UserDefaults.standard.set(on, forKey: Self.repairKey)
     }
 }

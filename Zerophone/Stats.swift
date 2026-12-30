@@ -174,7 +174,7 @@ final class UsageStore: ObservableObject {
 @MainActor
 final class SpeedStore: ObservableObject {
     static let shared = SpeedStore()
-    /// Moment van de start van de app; wordt in ZerophoneApp zo vroeg mogelijk gezet.
+    /// Moment van de start van de app; wordt in ZerophoneApp gezet bij het eerste venster.
     static var launchedAt = Date()
 
     @Published private(set) var lastStartSeconds: Double?
@@ -208,7 +208,9 @@ final class SpeedStore: ObservableObject {
     /// Alleen de eerste pagina na de start telt.
     func recordFirstCommit(now: Date = Date()) {
         guard firstCommitSeconds == nil, lastStartSeconds == nil else { return }
-        firstCommitSeconds = now.timeIntervalSince(Self.launchedAt)
+        let seconds = now.timeIntervalSince(Self.launchedAt)
+        guard seconds > 0, seconds < 120 else { return }
+        firstCommitSeconds = seconds
     }
 
     func recordFullLoad(now: Date = Date()) {

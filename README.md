@@ -141,8 +141,9 @@ te zien of de code compileert, zonder secrets.
 ## De officiële apps afschermen (handmatig, voor nu)
 
 Zonder deze stap tik je uit gewoonte toch weer op het Instagram-icoon.
-Instellingen > Schermtijd > Applimieten > voeg Instagram en Snapchat toe met een
-limiet van 1 minuut, en stel een Schermtijd-toegangscode in die iemand anders kiest.
+Verwijder daarom de Instagram-app nadat je in Zerophone bent ingelogd. Wie de app wil houden,
+kan in Schermtijd een limiet van 1 minuut instellen met een toegangscode die iemand anders kiest.
+Volgens Apple geldt zo'n limiet ook voor de website; of Zerophone daardoor dichtgaat, is niet getest.
 In fase 2 bouwen we dit in de app zelf (FamilyControls).
 
 ## Als een filter niet meer werkt

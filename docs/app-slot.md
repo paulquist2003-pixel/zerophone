@@ -16,7 +16,8 @@ Zerophone blokkeert de officiële Instagram-app via Apples Schermtijd-API. Conce
 
 ## Keuzes
 - Alleen de app, nooit het webadres instagram.com: een webblokkade raakt vermoedelijk ook onze WKWebView.
-- Kiezen kan alleen als het slot uit is of stuk; anders is de keuze zelf een omweg.
+- Staat het slot aan, dan kan kiezen alleen apps toevoegen; anders is de keuze zelf een omweg.
+- Opendoen kan alleen als de instellingen zeker gelezen zijn (`isCertain`); dichtdoen altijd.
 - De periode voor de klok begint iets in het verleden: iOS weigert minder dan 15 minuten, en een begin
   van "nu" kan een dag opschuiven (ervaring van anderen, zelf niet getest).
 - iOS geeft bij de start soms even `notDetermined`; pas na 3 seconden meldt de app dat het slot stuk is.

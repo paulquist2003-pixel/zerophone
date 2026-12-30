@@ -17,8 +17,10 @@ struct AppLockView: View {
                 Section {
                     Label("De gewone Instagram-app staat op slot", systemImage: "lock.fill")
                     chosenApps
+                    Button("App toevoegen") { pick() }
+                        .disabled(!lock.allowed)
                 } footer: {
-                    Text("Openzetten doe je in de instellingen van Zerophone. Dat kan pas na je bedenktijd.")
+                    Text("Openzetten doe je in de instellingen van Zerophone. Dat kan pas na je bedenktijd. Gaat Instagram toch open? Voeg de app dan opnieuw toe.")
                 }
             } else {
                 steps
@@ -60,8 +62,8 @@ struct AppLockView: View {
         }
         Section("2. Kies Instagram") {
             chosenApps
-            Button(lock.hasChoice ? "Kies opnieuw" : "Kies de app") { picking = true }
-                .disabled(!lock.allowed || !lock.canChoose)
+            Button(lock.hasChoice ? "Kies opnieuw" : "Kies de app") { pick() }
+                .disabled(!lock.allowed)
         }
         if !isOn {
             Section {
@@ -76,6 +78,11 @@ struct AppLockView: View {
                 Text("Log eerst in Zerophone in bij Instagram. Bevalt het niet, dan kun je tien minuten lang direct terug. Daarna geldt je bedenktijd.")
             }
         }
+    }
+
+    private func pick() {
+        selection = FamilyActivitySelection()
+        picking = true
     }
 
     @ViewBuilder private var chosenApps: some View {

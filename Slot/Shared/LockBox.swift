@@ -31,7 +31,8 @@ enum LockBox {
     /// Alleen apps, nooit het webadres instagram.com: dat zou Zerophone zelf ook blokkeren.
     static func close() {
         let tokens = tokens
-        store.shield.applications = tokens.isEmpty ? nil : tokens
+        // Leeg kan ook "nog niet te lezen" zijn, vlak na een herstart: dan laten staan wat er staat.
+        if !tokens.isEmpty { store.shield.applications = tokens }
     }
 
     static func open() { store.shield.applications = nil }

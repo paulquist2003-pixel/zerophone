@@ -57,6 +57,23 @@ final class SlotTests: XCTestCase {
         XCTAssertLessThan(quarter, t0, "begint in het verleden, anders schuift iOS een dag op")
     }
 
+    func testKiezenMetHetSlotDichtHaaltNietsWeg() {
+        XCTAssertEqual(AppLock.merged([1], [2], locked: true), [1, 2])
+        XCTAssertEqual(AppLock.merged([1], [2], locked: false), [2])
+    }
+
+    func testOnleesbareInstellingenZettenNietsOpen() {
+        let s = ZerophoneSettings(storage: StateStorage(read: { .locked }, write: { _ in false }))
+        XCTAssertFalse(s.isCertain)
+        XCTAssertEqual(AppLock.action(for: s.state, certain: s.isCertain), .wait)
+        var state = StoredState()
+        XCTAssertEqual(AppLock.action(for: state, certain: true), .open)
+        state.openUntil[key] = 5
+        XCTAssertEqual(AppLock.action(for: state, certain: true), .openUntil(5))
+        state.lockApp = true
+        XCTAssertEqual(AppLock.action(for: state, certain: false), .close)
+    }
+
     func testVerzoekVanHetBlokkeerschermTeltEenKeer() {
         LockBox.requestOpen(now: t0)
         XCTAssertTrue(LockBox.takeOpenRequest(now: t0.addingTimeInterval(2)))

@@ -5,7 +5,6 @@ struct ZerophoneApp: App {
     @State private var windowReady = false
 
     init() {
-        SpeedStore.launchedAt = Date()
         // Wat in de wacht stond toepassen, zodat de pagina niet direct na de start nog eens laadt.
         ZerophoneSettings.shared.applyDue()
         ReminderStore.shared.start()   // vóór het einde van de start, anders mist een tik op een herinnering
@@ -27,6 +26,7 @@ struct ZerophoneApp: App {
             }
             .onAppear {
                 guard !windowReady else { return }
+                SpeedStore.launchedAt = Date()   // niet in init: iOS start de app soms ruim van tevoren
                 WebViewStore.instagram.loadIfNeeded()   // nu pas maken, en meteen laden
                 windowReady = true
             }
