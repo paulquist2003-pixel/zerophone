@@ -38,6 +38,13 @@ enum Platform: String, CaseIterable, Identifiable {
             : []
     }
 
+    /// De App Store-pagina van de app die Zerophone juist vervangt ("Open Instagram" op de site).
+    func isOwnAppStorePage(_ url: URL) -> Bool {
+        guard self == .instagram, let host = url.host?.lowercased(),
+              host == "apps.apple.com" || host == "itunes.apple.com" else { return false }
+        return url.path.contains("id389801252")
+    }
+
     func isOtherHost(_ host: String?) -> Bool { otherHosts.contains(host?.lowercased() ?? "") }
 
     /// Snapchat for Web is gebouwd voor desktopbrowsers; op een mobiele user agent
