@@ -360,7 +360,6 @@ final class WebViewStore: NSObject, ObservableObject {
     /// dan wacht het verversen tot je de chat verlaat: anders ben je kwijt wat je aan het typen was.
     func settingsChanged(byClock: Bool = false) {
         installScripts(RulesStore.shared.rules)
-        HealthStore.shared.startOver()   // andere onderdelen aan of uit: oude oordelen gelden niet meer
         lastHandledPath = nil
         refreshAfterChat = false
         guard didLoad, let url = webView.url else { return }

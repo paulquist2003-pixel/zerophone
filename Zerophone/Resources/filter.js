@@ -925,7 +925,9 @@
   }
 
   function verdict(area, result) {
-    if (health.sent[area] !== undefined) return;
+    var had = health.sent[area];
+    // "Niets gezien" is voorlopig: laadt er later in het bezoek wel iets, dan telt dat.
+    if (had !== undefined && (had !== 'quiet' || result === 'quiet')) return;
     health.sent[area] = result;
     if (area === 'script' && result === false) return; // al gemeld door guarded
     post(result === 'quiet' ? { type: 'health', area: area, ok: true, quiet: true } : { type: 'health', area: area, ok: result });
@@ -1003,7 +1005,7 @@
 
   // Bij elke verwerkte ronde op de feed: hoeveel nieuwe posts, en is er iets verborgen?
   function watchFeed() {
-    if (!onFeed() || health.path !== location.pathname || health.sent.suggested !== undefined) return;
+    if (!onFeed() || health.path !== location.pathname || (health.sent.suggested !== undefined && health.sent.suggested !== 'quiet')) return;
     var posts = document.querySelectorAll(ff.postSelector);
     for (var i = 0; i < posts.length; i++) {
       if (posts[i].hasAttribute('data-sv-hidden')) health.hidden = true;
@@ -1012,7 +1014,7 @@
       health.posts++;
     }
     // Even wachten: de knoppen en beelden van de nieuwste posts staan er misschien nog niet.
-    if (health.posts >= ENOUGH_POSTS && !health.soon) health.soon = setTimeout(judgeSoon, ENOUGH_WAIT_MS);
+    if (health.posts >= ENOUGH_POSTS && !health.soon && (health.hidden || health.sent.suggested === undefined)) health.soon = setTimeout(judgeSoon, ENOUGH_WAIT_MS);
   }
 
   function judgeSoon() {
@@ -1037,9 +1039,11 @@
   function judgeProfile() {
     var main = document.querySelector('main,[role="main"]') || document.body;
     var rel = relationState();
+    var single = /\/(p|reel|tv)\//.test(norm(location.pathname));
     if (rel !== 'unknown') verdict('profile', true);
-    else if (hasTextButton(main)) verdict('profile', false);
-    if (rel !== 'stranger' || /\/(p|reel|tv)\//.test(norm(location.pathname))) return;
+    // Je eigen post heeft geen volgknop: op een losse post zegt "niets herkend" dus niets.
+    else if (!single && hasTextButton(main)) verdict('profile', false);
+    if (rel !== 'stranger' || single) return;
     if (showsGrid(main)) verdict('cover', false);
     else if (main.querySelector(fg.hidePostLinks.join(','))) verdict('cover', true);
   }
@@ -1079,7 +1083,8 @@
   // waarschijnlijk staat de Reels-feed op een nieuw adres.
   function watchStray(v, rect) {
     var p = norm(location.pathname);
-    if (onFeed() || startsWithAny(p, vg.exemptPathPrefixes) || /\/(p|reel|tv)\//.test(p)) return;
+    // '/' apart: staat het feedfilter uit, dan is onFeed() daar niet waar.
+    if (p === '/' || onFeed() || startsWithAny(p, vg.exemptPathPrefixes) || /\/(p|reel|tv)\//.test(p)) return;
     if (rect.height < viewportH() * 0.7) return;
     var section = p.split('/')[1];
     if (stray.section !== section) { stray.section = section; stray.last = null; stray.count = 0; stray.sent = false; stray.seen = new WeakSet(); }

@@ -73,6 +73,13 @@ const GEWOON = [
   { name: 'opgeslagen posts', path: '/ik/saved/all-posts/', html: `<main>${grid(12, '/p/s', 'blijft')}</main>` },
   { name: 'zoeken met onzichtbaar raster', path: '/explore/', html: `<main><input>${grid(12, '/p/e', 'weg')}</main>`, ok: ['search'] },
   { name: 'losse reel', path: '/reel/AAA/', html: `<main><video class="blijft" style="width:100%;height:700px;display:block"></video></main>`, ok: ['video'] },
+  { name: 'je eigen losse post', path: '/p/EIGEN/', html: `<main>${post('ik')}<button>Bekijk statistieken</button></main>` },
+  { name: 'voorgestelde posts laden pas na negen posts van vrienden', path: '/', html: feed(friends(9)), ok: ['feed', 'suggested'], stil: ['suggested'],
+    act: async (page) => {
+      await new Promise((r) => setTimeout(r, 1800));
+      await page.evaluate((h) => document.querySelector('main').insertAdjacentHTML('beforeend', h), strangers(2));
+    } },
+  { name: 'feedfilter uit, hoge video\'s in de feed', path: '/', html: reels('blijft'), act: swipe, rules: (r) => { delete r.feedFilter; r.textRules = []; } },
   { name: 'stories achter elkaar', path: '/stories/anna/1/', html: reels('blijft'), act: swipe },
 ];
 

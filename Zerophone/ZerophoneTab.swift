@@ -33,7 +33,7 @@ struct ZerophoneTab: View {
                     } footer: {
                         Text(area == .language || settings.isOn(.messagesOnly)
                              ? "Zerophone heeft dit zelf gemerkt. Er is niets verstuurd."
-                             : "Zerophone heeft dit zelf gemerkt; waarschijnlijk is Instagram veranderd. Er is niets verstuurd. Wil je tot een update niets tegenkomen, zet dan in de instellingen Alleen berichten aan.")
+                             : "Zerophone heeft dit zelf gemerkt; waarschijnlijk is Instagram veranderd. Er is niets verstuurd. Wil je tot een update niets tegenkomen, zet dan in de instellingen Alleen berichten aan. Terugzetten kan \(settings.delayHours == 0 ? "altijd meteen" : "tien minuten lang meteen, daarna pas na je bedenktijd van \(settings.delayHours) uur").")
                     }
                 }
 
@@ -250,7 +250,7 @@ private struct TroubleshootView: View {
         List {
             Section {
                 ForEach(HealthArea.allCases, id: \.self) { area in
-                    StatRow(title: area.label, value: health.state(area).label)
+                    StatRow(title: area.label, value: health.isActive(area) ? health.state(area).label : "door jou uitgezet")
                 }
                 StatRow(title: "Laatst gecontroleerd", value: Self.moment(health.lastChecked))
                 ShareLink(item: report) { Label("Deel controle", systemImage: "square.and.arrow.up") }

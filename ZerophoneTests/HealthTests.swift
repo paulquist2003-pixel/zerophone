@@ -14,7 +14,11 @@ final class HealthTests: XCTestCase {
         defaults.removePersistentDomain(forName: suite)
     }
 
-    private func store(version: String = "1") -> HealthStore { HealthStore(defaults: defaults, version: version) }
+    private var off: Set<FilterSection> = []
+
+    private func store(version: String = "1") -> HealthStore {
+        HealthStore(defaults: defaults, version: version, isOn: { [unowned self] in !self.off.contains($0) })
+    }
 
     func testPasNaDrieKeerStuk() {
         let h = store()
@@ -84,6 +88,20 @@ final class HealthTests: XCTestCase {
         let old = Date().addingTimeInterval(-HealthStore.maxAge - 60)
         for _ in 0..<3 { h.record(.search, .fail, now: old) }
         XCTAssertEqual(h.state(.search), .unknown)
+        XCTAssertNil(h.warning)
+    }
+
+    /// Even openzetten wist niets en maakt "Verberg deze melding" niet ongedaan.
+    func testUitgezetOnderdeelMeldtNiets() {
+        let h = store()
+        for _ in 0..<3 { h.record(.feed, .fail) }
+        off = [.blockSuggested]
+        XCTAssertNil(h.warning)
+        off = []
+        XCTAssertEqual(h.warning, .feed)
+        h.dismissWarnings()
+        off = [.blockSuggested]
+        off = []
         XCTAssertNil(h.warning)
     }
 

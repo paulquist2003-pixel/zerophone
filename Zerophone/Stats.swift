@@ -276,6 +276,16 @@ enum HealthArea: String, CaseIterable {
         }
     }
 
+    /// De schakelaar waar dit onderdeel bij hoort. Staat die uit, dan valt er niets te melden.
+    var section: FilterSection? {
+        switch self {
+        case .swipe, .video: return .blockReels
+        case .feed, .suggested: return .blockSuggested
+        case .search: return .blockExplore
+        case .script, .language, .profile, .cover: return nil
+        }
+    }
+
     /// Zoveel keer achter elkaar mis: dan is het stuk. Eén keer kan een vreemde pagina zijn.
     var brokenAfter: Int {
         switch self {
@@ -336,10 +346,13 @@ final class HealthStore: ObservableObject {
 
     @Published private var saved: Saved
     private let defaults: UserDefaults
+    private let isOn: @MainActor (FilterSection) -> Bool
     private static let key = "zerophone.health.v2"
 
-    init(defaults: UserDefaults = .standard, version: String? = nil) {
+    init(defaults: UserDefaults = .standard, version: String? = nil,
+         isOn: (@MainActor (FilterSection) -> Bool)? = nil) {
         self.defaults = defaults
+        self.isOn = isOn ?? { ZerophoneSettings.shared.isOn($0) }
         saved = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) } ?? Saved()
         defaults.removeObject(forKey: "zerophone.health.recent")   // oude vorm, tot en met build 16
         // Een nieuwe versie kan het probleem hebben opgelost: opnieuw beginnen met oordelen.
@@ -400,7 +413,13 @@ final class HealthStore: ObservableObject {
         return HealthArea.allCases.first { needsAttention($0) }
     }
 
+    func isActive(_ area: HealthArea) -> Bool {
+        guard let section = area.section else { return true }
+        return isOn(section)
+    }
+
     private func needsAttention(_ area: HealthArea, now: Date = Date()) -> Bool {
+        guard isActive(area) else { return false }
         let state = state(area, now: now)
         return (state == .broken || state == .suspect) && !saved.dismissed.contains(area.rawValue)
     }
@@ -411,7 +430,7 @@ final class HealthStore: ObservableObject {
         save()
     }
 
-    /// Bij een nieuwe versie of andere schakelaars: oude oordelen zeggen dan niets meer.
+    /// Bij een nieuwe versie: oude oordelen zeggen dan niets meer.
     func startOver() {
         saved.entries = [:]
         saved.dismissed = []
