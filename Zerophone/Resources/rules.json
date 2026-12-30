@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 10,
   "platforms": {
     "instagram": {
       "allowedHostSuffixes": ["instagram.com", "facebook.com", "fbcdn.net", "cdninstagram.com"],
@@ -58,6 +58,18 @@
         "hidePostLinks": ["a[href*='/p/']", "a[href*='/reel/']", "a[href*='/tv/']"],
         "hideAlways": ["a[href*='/stories/']", "a[href$='/reels/']", "a[href$='/tagged/']"],
         "message": "Je volgt dit account niet. Zerophone laat daarom geen posts, reels of stories zien. Een bericht sturen kan wel."
+      },
+      "friendRule": {
+        "reservedNames": [
+          "p", "reel", "reels", "tv", "stories", "explore", "direct", "accounts", "about", "legal", "emails",
+          "challenge", "session", "web", "oauth", "privacy", "developer", "press", "api", "settings",
+          "your_activity", "notifications", "nametag", "qr", "create", "archive", "saved", "popular", "threads"
+        ],
+        "storyItemSelector": "a[href^='/stories/'], [aria-label^='Story by'], [aria-label^='Verhaal van']",
+        "storyLabelPatterns": ["^Story by ([a-z0-9._]+)", "^Verhaal van ([a-z0-9._]+)"],
+        "endAfterHidden": 15,
+        "endText": "Dit was het voor nu. Hierna kwamen er vijftien posts op rij die niet van je vrienden zijn.",
+        "doneText": "Je bent bij. Dit waren de posts van je vrienden."
       }
     },
     "snapchat": {

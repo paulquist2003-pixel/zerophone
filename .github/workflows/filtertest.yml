@@ -8,13 +8,13 @@ on:
   push:
     branches: ["**"]
     paths:
-      - "Zerophone/Resources/filter.js"
+      - "Zerophone/Resources/*.js"
       - "Zerophone/Resources/rules.json"
       - "tests/**"
       - ".github/workflows/filtertest.yml"
   pull_request:
     paths:
-      - "Zerophone/Resources/filter.js"
+      - "Zerophone/Resources/*.js"
       - "Zerophone/Resources/rules.json"
       - "tests/**"
       - ".github/workflows/filtertest.yml"

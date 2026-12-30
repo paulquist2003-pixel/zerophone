@@ -11,6 +11,7 @@ struct ContentView: View {
     @ObservedObject private var rulesStore = RulesStore.shared
     @ObservedObject private var settings = ZerophoneSettings.shared
     @ObservedObject private var health = HealthStore.shared
+    @ObservedObject private var friends = FriendsStore.shared
     @Environment(\.scenePhase) private var scenePhase
     @State private var tab = AppTab.instagram
     @ObservedObject private var reminders = ReminderStore.shared
@@ -25,6 +26,9 @@ struct ContentView: View {
     var body: some View {
         TabView(selection: tabSelection) {
             PlatformScreen(store: instagram)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if friends.reading { FriendsReadingBar { tab = .zerophone } }
+                }
                 .tabItem { Label(Platform.instagram.displayName, systemImage: Platform.instagram.systemImage) }
                 .tag(AppTab.instagram)
             ZerophoneTab(showSettings: $showSettings, showInstagram: { tab = .instagram })
@@ -38,6 +42,14 @@ struct ContentView: View {
         .onChange(of: settings.revision) { _, _ in
             instagram.settingsChanged(byClock: settings.lastChangeByClock)
             if settings.lastChangeByClock { instagram.showBanner("De tijd is om. Het staat weer dicht.") }
+        }
+        .onChange(of: friends.revision) { _, _ in instagram.friendsChanged() }
+        .task(id: friends.state) {
+            while !Task.isCancelled, let due = friends.nextDue() {
+                try? await Task.sleep(nanoseconds: UInt64(max(0.1, due.timeIntervalSinceNow) * 1_000_000_000))
+                guard !Task.isCancelled else { return }
+                friends.applyDue()
+            }
         }
         // Loopt een bedenktijd of tijdelijke opening af terwijl de app open staat, dan geldt dat meteen.
         .task(id: settings.state) {
@@ -90,6 +102,7 @@ extension ContentView {
     /// start of de instellingen heen; in de instellingen staat de vraag bij de schakelaar.
     private func checkClock() {
         settings.applyDue()
+        friends.applyDue()
         guard !showOnboarding, !showSettings else { return }
         #if DEBUG
         if UserDefaults.standard.bool(forKey: "zerophone.testQuestion") {   // schermafdruk in de UI-test

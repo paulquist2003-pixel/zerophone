@@ -43,7 +43,8 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    ForEach(FilterSection.allCases) { section in
+                    // "Alleen vrienden" aanzetten gebeurt bij de lijst zelf; hier staat hij pas daarna.
+                    ForEach(FilterSection.allCases.filter { $0 != .friendsOnly || settings.state.friendsEverOn }) { section in
                         SectionToggleRow(section: section)
                     }
                 } header: {
@@ -122,7 +123,7 @@ extension SettingsView {
 }
 
 /// Kleine tekstknop met een raakvlak van 44 punten hoog, zoals Apple aanraadt.
-private struct SmallAction: View {
+struct SmallAction: View {
     let title: String
     init(_ title: String) { self.title = title }
 
@@ -135,7 +136,7 @@ private struct SmallAction: View {
 }
 
 /// Eén schakelaar. Openzetten kan in de wacht staan; dan staat erbij wanneer het ingaat.
-private struct SectionToggleRow: View {
+struct SectionToggleRow: View {
     @ObservedObject private var settings = ZerophoneSettings.shared
     let section: FilterSection
     @State private var asking = false

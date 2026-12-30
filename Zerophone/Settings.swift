@@ -10,11 +10,12 @@ struct SectionSettings: Equatable {
     var blockSuggested = true
     var blockStories = false
     var messagesOnly = false
+    var friendsOnly = false
 }
 
 /// Eén schakelaar in de instellingen. Aan is altijd de strenge stand.
 enum FilterSection: String, CaseIterable, Identifiable {
-    case blockReels, blockExplore, blockSuggested, blockStories, messagesOnly
+    case blockReels, blockExplore, blockSuggested, blockStories, messagesOnly, friendsOnly
 
     var id: String { rawValue }
 
@@ -25,6 +26,7 @@ enum FilterSection: String, CaseIterable, Identifiable {
         case .blockSuggested: return "Voorgestelde posts verbergen"
         case .blockStories: return "Stories blokkeren"
         case .messagesOnly: return "Alleen berichten"
+        case .friendsOnly: return "Alleen vrienden"
         }
     }
 
@@ -36,6 +38,7 @@ enum FilterSection: String, CaseIterable, Identifiable {
         case .blockSuggested: return "voorgestelde posts"
         case .blockStories: return "Stories"
         case .messagesOnly: return "de feed"
+        case .friendsOnly: return "posts en stories van iedereen die je volgt"
         }
     }
 }
@@ -96,6 +99,9 @@ struct StoredState: Codable, Equatable {
     var blockSuggested = true
     var blockStories = false
     var messagesOnly = false
+    var friendsOnly = false
+    /// Heeft "Alleen vrienden" ooit aangestaan? Tot dan stel je de lijst zonder bedenktijd samen.
+    var friendsEverOn = false
 
     /// Zo lang duurt het voordat een onderdeel dat je openzet ook echt opengaat.
     var delayHours = 48
@@ -131,6 +137,8 @@ struct StoredState: Codable, Equatable {
         blockSuggested = try c.decodeIfPresent(Bool.self, forKey: .blockSuggested) ?? d.blockSuggested
         blockStories = try c.decodeIfPresent(Bool.self, forKey: .blockStories) ?? d.blockStories
         messagesOnly = try c.decodeIfPresent(Bool.self, forKey: .messagesOnly) ?? d.messagesOnly
+        friendsOnly = try c.decodeIfPresent(Bool.self, forKey: .friendsOnly) ?? d.friendsOnly
+        friendsEverOn = try c.decodeIfPresent(Bool.self, forKey: .friendsEverOn) ?? d.friendsEverOn
         delayHours = try c.decodeIfPresent(Int.self, forKey: .delayHours) ?? d.delayHours
         pendingDelayHours = try c.decodeIfPresent(Int.self, forKey: .pendingDelayHours)
         pendingDelayAt = try c.decodeIfPresent(Double.self, forKey: .pendingDelayAt)
@@ -153,6 +161,7 @@ struct StoredState: Codable, Equatable {
         case .blockSuggested: return blockSuggested
         case .blockStories: return blockStories
         case .messagesOnly: return messagesOnly
+        case .friendsOnly: return friendsOnly
         }
     }
 
@@ -163,6 +172,9 @@ struct StoredState: Codable, Equatable {
         case .blockSuggested: blockSuggested = on
         case .blockStories: blockStories = on
         case .messagesOnly: messagesOnly = on
+        case .friendsOnly:
+            friendsOnly = on
+            if on { friendsEverOn = true }
         }
     }
 
@@ -258,7 +270,8 @@ final class ZerophoneSettings: ObservableObject {
                         blockExplore: state.blockExplore,
                         blockSuggested: state.blockSuggested,
                         blockStories: state.blockStories,
-                        messagesOnly: state.messagesOnly)
+                        messagesOnly: state.messagesOnly,
+                        friendsOnly: state.friendsOnly)
     }
 
     var hasPin: Bool { state.pinHash != nil }

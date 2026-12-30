@@ -12,6 +12,7 @@
 //  5. Routes en klikken op geblokkeerde links doorgeven aan Swift
 //  6. Klaar-signaal: Swift houdt het eigen laadscherm vast tot de site echt iets toont
 //  7. Zelfcontrole: herkent het filter de feed en profielen nog?
+//  De vriendenregel staat apart in friends.js en wordt hier alleen aangeroepen (`friends`).
 //
 // Draait in een eigen, afgeschermde JavaScript-wereld (WKContentWorld "zerophone"): dezelfde
 // DOM, maar de scripts van de site zien de variabelen hieronder niet en kunnen geen berichten
@@ -104,7 +105,13 @@
     '#sv-gate-card{position:fixed;left:16px;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:2147483000;' +
       'padding:14px 16px;border-radius:16px;text-align:center;font:500 15px/1.35 -apple-system,system-ui,sans-serif;' +
       'pointer-events:none;background:#efefef;color:#111}',
-    '@media (prefers-color-scheme:dark){#sv-gate-card{background:#262626;color:#f5f5f5}}'
+    '@media (prefers-color-scheme:dark){#sv-gate-card{background:#262626;color:#f5f5f5}}',
+    // Zelfde kaart voor de vriendenregel, met een knop (zie friends.js).
+    '#sv-friend-card{position:fixed;left:16px;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:2147483000;' +
+      'padding:14px 16px;border-radius:16px;text-align:center;font:500 15px/1.35 -apple-system,system-ui,sans-serif;background:#efefef;color:#111}',
+    '#sv-friend-card p{margin:0}',
+    '#sv-friend-card button{margin-top:10px;min-height:44px;padding:0 20px;border:0;border-radius:12px;font:600 15px -apple-system,system-ui,sans-serif;background:#111;color:#fff}',
+    '@media (prefers-color-scheme:dark){#sv-friend-card{background:#262626;color:#f5f5f5}#sv-friend-card button{background:#f5f5f5;color:#111}}'
   ];
   var staticCss = baseCss.concat(cfg.hideSelectors.map(function (s) {
     return s + '{display:none!important}';
@@ -168,6 +175,7 @@
   var hasTextRules = cfg.textRules.length > 0;
 
   function hideEl(el) {
+    if (el) el.removeAttribute('data-sv-friend'); // ook om een andere reden verborgen
     if (el && !el.hasAttribute('data-sv-hidden')) {
       el.setAttribute('data-sv-hidden', '1');
       el.style.setProperty('display', 'none', 'important');
@@ -210,7 +218,8 @@
     var post = btn.closest(ff.postSelector);
     // Geen post gevonden, of een container met meerdere posts erin: niets verbergen.
     if (!post || post.querySelector(ff.postSelector)) { ffUnmatched++; return; }
-    if (!post.hasAttribute('data-sv-hidden')) { ffHidden++; hideEl(post); }
+    if (!post.hasAttribute('data-sv-hidden')) ffHidden++;
+    hideEl(post);
   }
 
   function applyFeedFilterIn(root) {
@@ -237,19 +246,22 @@
   var END_ROOM_PX = 240;     // ruimte onderaan het scherm voor de eindkaart
   var END_PROPS = ['visibility', 'pointer-events', 'height', 'min-height', 'overflow'];
   var endAfter = ff && ff.endAfterHidden > 0 ? ff.endAfterHidden : 0;
-  var feedEnd = { ended: false, el: null, card: null, raf: 0, listening: false };
+  var feedEnd = { ended: false, text: '', el: null, card: null, raf: 0, listening: false };
 
-  // De rij verborgen posts onderaan de feed: de eerste daarvan en het aantal.
+  // De rij verborgen posts onderaan de feed: de eerste daarvan, het aantal, en hoeveel daarvan
+  // vanaf onderen voorgesteld zijn (dus niet alleen door de vriendenregel verborgen).
   function trailingHiddenRun() {
     var posts = document.querySelectorAll(ff.postSelector);
     var first = null;
     var count = 0;
+    var suggested = 0;
     for (var i = posts.length - 1; i >= 0; i--) {
       if (!posts[i].hasAttribute('data-sv-hidden')) break;
+      if (suggested === count && !posts[i].hasAttribute('data-sv-friend')) suggested++;
       first = posts[i];
       count++;
     }
-    return { first: first, count: count };
+    return { first: first, count: count, suggested: suggested };
   }
 
   function clearSpacer() {
@@ -288,9 +300,9 @@
       c = document.createElement('div');
       c.id = 'sv-feed-end';
       c.setAttribute('role', 'status');
-      c.textContent = ff.endText || '';
       feedEnd.card = c;
     }
+    if (c.textContent !== feedEnd.text) c.textContent = feedEnd.text;
     if (!c.isConnected) document.documentElement.appendChild(c);
     c.style.top = Math.round(top) + 'px';
     c.style.display = 'block';
@@ -338,7 +350,12 @@
     if (!onFeed()) { hideEndCard(); return; }
     if (!feedEnd.ended) {
       var run = trailingHiddenRun();
-      if (run.count < endAfter) return;
+      // Met de vriendenregel staan er tussen je vrienden ook verborgen posts van andere accounts
+      // die je volgt. Pas na een langere rij daarvan stoppen, anders mis je vrienden.
+      var withFriends = !!friends && friends.on();
+      if (run.suggested >= endAfter) feedEnd.text = (withFriends ? friends.doneText : ff.endText) || '';
+      else if (withFriends && run.count >= friends.endAfterHidden) feedEnd.text = friends.endText;
+      else return;
       feedEnd.ended = true;
       setSpacer(run.first);
       listenEndScroll(true);
@@ -372,6 +389,13 @@
       if (followedSet[t]) return 'followed';
     }
     return 'unknown';
+  }
+
+  // De vriendenregel gaat voor de Volgen-knop; je eigen profiel blijft altijd open.
+  function gateRelation(rawPath) {
+    var byButton = relationState();
+    if (byButton === 'self' || !friends) return byButton;
+    return friends.relation(rawPath) || byButton;
   }
 
   function lockCss(rawPath) {
@@ -410,16 +434,19 @@
       gate.path = null;
       setLock(null);
       showGateCard(false);
+      if (friends) friends.showCard(false);
       return;
     }
     if (gate.path !== raw) { gate.path = raw; gate.since = Date.now(); }
 
-    var rel = relationState();
+    var rel = gateRelation(raw);
     // Alleen op profielen: een losse post of gedeelde reel is zelf wel te zien.
-    showGateCard(rel === 'stranger' && !/\/(p|reel|tv)\//.test(p));
-    if (rel === 'stranger') {
+    var single = /\/(p|reel|tv)\//.test(p);
+    showGateCard(rel === 'stranger' && !single);
+    if (friends) friends.showCard(rel === 'nofriend' && !single);
+    if (rel === 'stranger' || rel === 'nofriend') {
       setLock(raw);
-    } else if (rel === 'followed' || rel === 'self') {
+    } else if (rel === 'followed' || rel === 'self' || rel === 'friend') {
       setLock(null);
     } else if (Date.now() - gate.since < GATE_PENDING_MS) {
       // Kop nog niet geladen: content alvast verborgen houden, straks opnieuw kijken.
@@ -431,6 +458,22 @@
       setLock(null); // status blijft onbekend (andere taal?): niet alles dichtgooien
     }
   }
+
+  // ---------- Vriendenregel (friends.js) ----------
+
+  var friends = cfg.friendRule && fg && window.__SV_makeFriends ? window.__SV_makeFriends({
+    cfg: cfg.friendRule, data: window.__SV_FRIENDS, post: post, styleEl: styleEl, onFeed: onFeed,
+    postSelector: ff ? ff.postSelector : 'article', followTexts: fg.followTexts, selfSelector: fg.selfSelector
+  }) : null;
+
+  // De app roept dit aan als de lijst verandert, zodat de pagina niet hoeft te herladen.
+  window.__SV_setFriends = function (data) {
+    if (!friends) return;
+    resetFeedEnd();
+    friends.setData(data);
+    updateFollowGate();
+    updateFeedEnd();
+  };
 
   // ---------- 3b. Zoeken zonder herladen ----------
   // Verkennen is dicht, maar het zoekveld zit op dezelfde pagina. Een tik op Verkennen ging eerst
@@ -850,6 +893,7 @@
       scrollLocked: !!prot.lockEl,
       masked: prot.masked.length,
       ready: readySent,
+      friends: friends ? friends.state() : null,
       feedFilter: ff ? { onFeed: onFeed(), hidden: ffHidden, unmatched: ffUnmatched, ended: feedEnd.ended, spacer: !!feedEnd.el } : null
     };
   };
@@ -971,6 +1015,7 @@
         queue = [];
         applyTextRulesIn(document.body);
         applyFeedFilterIn(document.body);
+        if (friends) friends.scan(document.body);
         observeVideosIn(document.body);
       }
     } else {
@@ -980,6 +1025,7 @@
         if (!roots[i].isConnected) continue;
         applyTextRulesIn(roots[i]);
         applyFeedFilterIn(roots[i]);
+        if (friends) friends.scan(roots[i]);
         observeVideosIn(roots[i]);
       }
     }
@@ -987,6 +1033,7 @@
     checkReady();
     updateFeedEnd();
     updateFollowGate();
+    if (friends) friends.route();
     maintainProtection();
   }
 
@@ -1004,6 +1051,7 @@
     report();
     scheduleHealth();
     updateFollowGate();
+    if (friends) { friends.route(); friends.scan(document.body); }
     // Terug op de feed: bestaande posts opnieuw nalopen (Instagram hergebruikt soms de DOM).
     if (onFeed()) applyFeedFilterIn(document.body);
     // Feed opnieuw opgebouwd (het blok is weg): opnieuw tellen. Anders alleen de kaart bijwerken.
@@ -1042,6 +1090,7 @@
   ensureStyle();
   new MutationObserver(function (records) {
     updateSearchCover(); // vóór het tekenen, dus geen glimp van het raster
+    if (friends) friends.checkStory();
     for (var i = 0; i < records.length; i++) {
       var r = records[i];
       if (r.type === 'characterData') {
@@ -1059,6 +1108,7 @@
   }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   document.addEventListener('DOMContentLoaded', function () { schedule(); report(); });
   updateSearchCover();
+  if (friends) friends.checkStory();
   report();
   scheduleHealth();
 })();

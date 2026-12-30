@@ -3,7 +3,7 @@
   "private": true,
   "description": "jsdom-tests voor Zerophone/Resources/filter.js en rules.json",
   "scripts": {
-    "test": "node filter.test.js"
+    "test": "node filter.test.js && node friends.test.js"
   },
   "engines": {
     "node": ">=22.22.2"

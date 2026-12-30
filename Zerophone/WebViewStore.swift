@@ -294,7 +294,9 @@ final class WebViewStore: NSObject, ObservableObject {
 
         guard let baseRules = rules.rules(for: platform),
               let jsURL = Bundle.main.url(forResource: "filter", withExtension: "js"),
-              let js = try? String(contentsOf: jsURL, encoding: .utf8) else {
+              let js = try? String(contentsOf: jsURL, encoding: .utf8),
+              let friendsURL = Bundle.main.url(forResource: "friends", withExtension: "js"),
+              let friendsJS = try? String(contentsOf: friendsURL, encoding: .utf8) else {
             assertionFailure("Filterscript of regels niet gevonden voor \(platform)")
             return
         }
@@ -312,11 +314,19 @@ final class WebViewStore: NSObject, ObservableObject {
 
         currentRules = platformRules
         let env = "window.__SV_ENV = {\"lockZoom\":\(platform.locksZoom)};\n"
-        let source = "window.__SV_CONFIG = \(configJSON);\n" + env + js
+        let friends = platform == .instagram ? "window.__SV_FRIENDS = \(FriendsStore.shared.pageJSON);\n" + friendsJS + "\n" : ""
+        let source = "window.__SV_CONFIG = \(configJSON);\n" + env + friends + js
         controller.addUserScript(
             WKUserScript(source: source, injectionTime: .atDocumentStart,
                          forMainFrameOnly: true, in: Self.filterWorld)
         )
+    }
+
+    /// De vriendenlijst is veranderd: meteen toepassen op de open pagina, zonder herladen.
+    func friendsChanged() {
+        installScripts(RulesStore.shared.rules)
+        let js = "window.__SV_setFriends && window.__SV_setFriends(\(FriendsStore.shared.pageJSON)); null"
+        webView.evaluateJavaScript(js, in: nil, in: Self.filterWorld)
     }
 
     /// De gebruiker heeft een schakelaar omgezet: regels opnieuw injecteren en de pagina verversen,
@@ -687,6 +697,19 @@ extension WebViewStore: WKScriptMessageHandler {
             StatsStore.shared.record(.feedEnd)
         case "ready":
             markReady()
+        case "friendRequest":
+            if let name = body["name"] as? String { showBanner(FriendsStore.shared.request(name)) }
+        case "friendSelf":
+            if let name = body["name"] as? String { FriendsStore.shared.setSelf(name) }
+        case "friendSeen":
+            if let list = body["list"] as? String, let names = body["names"] as? [String] {
+                FriendsStore.shared.seen(names, inFollowers: list == "followers")
+            }
+        case "friendStory":
+            // Niet terug: dan speelt de vorige story opnieuw en kom je hier weer uit.
+            StatsStore.shared.record(.other)
+            openFeed()
+            showBanner("Deze story is niet van een vriend")
         case "searchFallback":
             guard !searchInPlaceFailed, let rules = currentRules,
                   let path = webView.url?.path, rules.opensInPlace(path: path),

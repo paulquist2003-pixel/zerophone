@@ -67,6 +67,22 @@ struct SearchInPlace: Codable, Hashable {
     let showSelectors: [String]
 }
 
+/// Vriendenregel (friends.js): hoe een post, een story en een gebruikersnaam te herkennen zijn.
+/// De lijst zelf staat hier niet in, die komt uit `FriendsStore`. Alleen doorgegeven aan JS.
+struct FriendRule: Codable, Hashable {
+    /// Eerste padstukken die geen gebruikersnaam zijn, zoals "explore".
+    let reservedNames: [String]
+    /// Onderdelen van de storybalk op de hoofdfeed.
+    let storyItemSelector: String
+    /// Regex's die de gebruikersnaam uit het label van zo'n onderdeel halen.
+    let storyLabelPatterns: [String]
+    /// Zoveel posts op rij die niet van vrienden zijn: de feed stopt.
+    let endAfterHidden: Int
+    /// Tekst op de eindkaart in dat geval, en als alleen voorgestelde posts over zijn.
+    let endText: String
+    let doneText: String
+}
+
 /// Regels per platform. Paden worden genormaliseerd naar kleine letters met een
 /// afsluitende "/", dus "/reels" en "/Reels/" worden allebei "/reels/".
 struct PlatformRules: Codable {
@@ -91,6 +107,7 @@ struct PlatformRules: Codable {
     let videoGuard: VideoGuard?
     let followGate: FollowGate?
     var searchInPlace: SearchInPlace?
+    var friendRule: FriendRule?
 
     static func normalized(_ path: String) -> String {
         let p = path.isEmpty ? "/" : path.lowercased()
@@ -166,7 +183,7 @@ extension PlatformRules {
         }
         if !s.blockSuggested {
             texts = []
-            feed = nil
+            if !s.friendsOnly { feed = nil }   // de vriendenregel heeft het feedfilter nodig
         }
         if s.blockStories {
             blocked.append("/stories/")
@@ -187,7 +204,8 @@ extension PlatformRules {
                              feedFilter: feed,
                              videoGuard: guardConfig,
                              followGate: followGate,
-                             searchInPlace: s.blockExplore ? searchInPlace : nil)
+                             searchInPlace: s.blockExplore ? searchInPlace : nil,
+                             friendRule: friendRule)
     }
 }
 
