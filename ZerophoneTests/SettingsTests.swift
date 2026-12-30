@@ -273,8 +273,13 @@ final class RulesTests: XCTestCase {
         h.record(.feed, ok: true)
         XCTAssertEqual(h.state(.feed), .working)
     }
+}
 
-    // MARK: Opslag
+/// Opslag van de instellingen, en wat een terugkeer in de app moet overleven.
+@MainActor
+final class StorageTests: XCTestCase {
+    private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+    private func after(hours: Double) -> Date { t0.addingTimeInterval(hours * 3600) }
 
     private func storage(_ read: KeychainBox.ReadResult, _ written: @escaping (Data) -> Bool = { _ in true }) -> StateStorage {
         let name = "test.opslag"
