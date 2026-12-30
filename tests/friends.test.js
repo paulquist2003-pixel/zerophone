@@ -66,6 +66,9 @@ async function testFeed() {
   check('voorgestelde post blijft weg', e.hidden('c'));
   e.w.__SV_setFriends(ON(['winkel']));
   check('verwijderde vriend verdwijnt meteen', e.hidden('a') && !e.hidden('b'));
+  e.d.querySelectorAll('#b a').forEach((a) => a.setAttribute('href', '/bedrijf/'));
+  await sleep(300);
+  check('hergebruikte post met een andere maker wordt opnieuw beoordeeld', e.hidden('b'));
   e.close();
 
   const off = open('/', html, { on: false, self: 'ik', names: ['alice'], pending: {}, sync: false });
@@ -115,6 +118,8 @@ async function testProfile() {
   e.go('/p/Q/', '<main><header><a href="/winkel2/">winkel2</a></header><a id="p" href="/winkel2/p/ander/">meer</a><a id="q" href="/p/Q/">zelf</a></main>');
   await sleep(200);
   check('losse post van een ander: de post zelf wel, meer posts niet, geen kaart', e.hidden('p') && !e.hidden('q') && !e.card());
+  e.go('/winkel2/reposts/', '<main><a id="p" href="/p/X/">post</a></main>');
+  check('ook het tabblad met gedeelde posts is dicht', e.hidden('p'));
   e.go('/direct/inbox/', '<main><a id="p" href="/p/X/">post</a></main>');
   check('berichten zijn vrij', !e.hidden('p') && !e.card());
   e.close();
@@ -161,11 +166,30 @@ async function testReading() {
   check('lijst van iemand anders wordt nooit gelezen', !/iemand/.test(JSON.stringify(e.messages)));
   e.close();
 
+  const st = open('/ik/following/', `<main><div id="l">${row('alice', 'Volgend')}${row('winkel', 'Volgend')}</div></main>`, sync);
+  await sleep(700);
+  st.d.getElementById('l').insertAdjacentHTML('beforeend', row('laat', 'Volgend')); // nog niet gelezen bij de wissel
+  st.go('/ik/followers/');
+  await sleep(700);
+  check('oude lijst die blijft staan, telt niet als Volgers', seen(st, 'followers') === '', seen(st, 'followers'));
+  st.d.getElementById('l').innerHTML = row('alice', 'Verwijderen') + row('fan', 'Verwijderen');
+  await sleep(700);
+  check('de nieuwe lijst wel', seen(st, 'followers') === 'alice,fan', seen(st, 'followers'));
+  st.close();
+
   const quiet = open('/ik/following/', `<main>${row('alice', 'Volgend')}</main>`, ON([]));
   await sleep(700);
   check('niet gevraagd: niets lezen', !quiet.byType('friendSeen').length);
   quiet.close();
-  const self = open('/ik/', '<main><a href="/accounts/edit/">Profiel bewerken</a></main>', { on: false, self: null, names: [], pending: {}, sync: true });
+  const own = '<main><h2>ik</h2><a href="/accounts/edit/">Profiel bewerken</a><a href="/winkel/">winkel</a></main>';
+  const moved = open('/ik/', own, ON(['alice']));
+  await sleep(200);
+  moved.go('/winkel/');
+  moved.d.body.appendChild(moved.d.createElement('div'));
+  await sleep(300);
+  check('oud profiel onder een nieuw adres: niet jezelf', !moved.byType('friendSelf').length, moved.messages);
+  moved.close();
+  const self = open('/ik/', '<main><h2>ik</h2><a href="/accounts/edit/">Profiel bewerken</a></main>', { on: false, self: null, names: [], pending: {}, sync: true });
   await sleep(200);
   check('eigen profiel wordt herkend', self.byType('friendSelf').length === 1 && self.byType('friendSelf')[0].name === 'ik', self.messages);
   self.close();

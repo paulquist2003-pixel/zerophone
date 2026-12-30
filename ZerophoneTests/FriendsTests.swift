@@ -81,6 +81,16 @@ final class FriendsTests: XCTestCase {
         XCTAssertFalse(old.friendsEverOn)
     }
 
+    func testMetPincodeNietVanafEenProfiel() {
+        let (f, settings) = make(on: true, delay: 0)
+        settings.setPin(hash: "x", salt: "y")
+        XCTAssertTrue(f.requestFromPage("winkel", now: t0).contains("pincode"))
+        XCTAssertEqual(f.names, [])
+        settings.clearPin()
+        _ = f.requestFromPage("winkel", now: t0)
+        XCTAssertEqual(f.names, ["winkel"])
+    }
+
     func testFeedfilterBlijftMetAlleenVrienden() {
         let base = RulesStore.shared.rules.rules(for: .instagram)!
         var s = SectionSettings()

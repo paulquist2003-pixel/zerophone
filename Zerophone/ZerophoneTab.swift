@@ -65,8 +65,8 @@ struct ZerophoneTab: View {
                         Label(settings.hasPin ? "Instellingen (met pincode)" : "Instellingen",
                               systemImage: settings.hasPin ? "lock.fill" : "gearshape")
                     }
-                    NavigationLink { FriendsView(showInstagram: showInstagram) } label: {
-                        Label("Alleen vrienden", systemImage: "person.2")
+                    NavigationLink { FriendsGate(showInstagram: showInstagram) } label: {
+                        Label(settings.hasPin ? "Alleen vrienden (met pincode)" : "Alleen vrienden", systemImage: "person.2")
                     }
                 }
 

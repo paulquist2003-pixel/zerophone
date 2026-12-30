@@ -1096,6 +1096,10 @@
     if (friends) friends.checkStory();
     for (var i = 0; i < records.length; i++) {
       var r = records[i];
+      if (r.type === 'attributes') { // een post die wordt hergebruikt voor een andere maker
+        if (friends && friends.on()) enqueue(r.target);
+        continue;
+      }
       if (r.type === 'characterData') {
         if (hasTextRules) checkText(r.target);
         if (ff) applyFeedFilterIn(r.target);
@@ -1108,7 +1112,7 @@
     }
     // Eerste echte inhoud: meteen filteren en melden, niet op de volgende ronde wachten.
     if (!readySent && hasContent()) flush(); else schedule();
-  }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: !!friends, attributeFilter: friends ? ['href', 'aria-label'] : undefined });
   document.addEventListener('DOMContentLoaded', function () { schedule(); report(); });
   updateSearchCover();
   if (friends) friends.checkStory();

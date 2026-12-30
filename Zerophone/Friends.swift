@@ -115,7 +115,8 @@ final class FriendsStore: ObservableObject {
         if let data = UserDefaults.standard.data(forKey: fallbackKey),
            let state = try? decoder.decode(FriendsState.self, from: data) { return state }
         switch KeychainBox.read(account) {
-        case .found(let data): return try? decoder.decode(FriendsState.self, from: data)
+        // Beschadigd: opnieuw beginnen. Er is dan niets te redden, en nooit meer opslaan is erger.
+        case .found(let data): return (try? decoder.decode(FriendsState.self, from: data)) ?? FriendsState()
         case .missing: return FriendsState()
         case .locked, .failed: return nil
         }
@@ -152,6 +153,11 @@ final class FriendsStore: ObservableObject {
         case .now: return "\(name) staat op je vriendenlijst"
         case .waits(let at): return "\(name) staat vanaf \(Self.label(at)) op je vriendenlijst"
         }
+    }
+
+    /// De knop op een afgeschermd profiel. Met een pincode kan dat alleen in de tab Zerophone.
+    func requestFromPage(_ raw: String, now: Date = Date()) -> String {
+        settings.hasPin ? "Toevoegen kan in de tab Zerophone, met je pincode" : request(raw, now: now)
     }
 
     func remove(_ name: String, now: Date = Date()) {

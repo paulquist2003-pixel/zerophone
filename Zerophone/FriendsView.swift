@@ -1,5 +1,28 @@
 import SwiftUI
 
+/// De vriendenlijst zit achter dezelfde pincode als de instellingen: wie iemand op de lijst zet,
+/// maakt het filter losser.
+struct FriendsGate: View {
+    var showInstagram: () -> Void = {}
+    @ObservedObject private var settings = ZerophoneSettings.shared
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var unlocked = false
+
+    var body: some View {
+        Group {
+            if unlocked || !settings.hasPin {
+                FriendsView(showInstagram: showInstagram)
+            } else {
+                PinGateView { unlocked = true }
+                    .navigationBarTitleDisplayMode(.inline)
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { unlocked = false }
+        }
+    }
+}
+
 /// De vriendenregel: aanzetten, de lijst, wat in de wacht staat, en accounts toevoegen.
 struct FriendsView: View {
     var showInstagram: () -> Void = {}

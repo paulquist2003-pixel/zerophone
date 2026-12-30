@@ -44,7 +44,7 @@
       "followGate": {
         "pathPatterns": [
           "^/[^/]+/$",
-          "^/[^/]+/(reels|tagged)/$",
+          "^/[^/]+/(reels|tagged|reposts)/$",
           "^/([^/]+/)?(p|reel|tv)/[^/]+/$"
         ],
         "exemptPathPrefixes": [
@@ -56,7 +56,7 @@
         "followedTexts": ["Following", "Requested", "Volgend", "Aangevraagd", "Edit profile", "Profiel bewerken", "Bewerk profiel"],
         "selfSelector": "a[href^='/accounts/edit']",
         "hidePostLinks": ["a[href*='/p/']", "a[href*='/reel/']", "a[href*='/tv/']"],
-        "hideAlways": ["a[href*='/stories/']", "a[href$='/reels/']", "a[href$='/tagged/']"],
+        "hideAlways": ["a[href*='/stories/']", "a[href$='/reels/']", "a[href$='/tagged/']", "a[href$='/reposts/']"],
         "message": "Je volgt dit account niet. Zerophone laat daarom geen posts, reels of stories zien. Een bericht sturen kan wel."
       },
       "friendRule": {

@@ -751,7 +751,7 @@ extension WebViewStore: WKScriptMessageHandler {
         case "ready":
             markReady()
         case "friendRequest":
-            if let name = body["name"] as? String { showBanner(FriendsStore.shared.request(name)) }
+            if let name = body["name"] as? String { showBanner(FriendsStore.shared.requestFromPage(name)) }
         case "friendSelf":
             if let name = body["name"] as? String { FriendsStore.shared.setSelf(name) }
         case "friendSeen":

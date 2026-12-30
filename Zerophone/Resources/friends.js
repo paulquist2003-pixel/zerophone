@@ -32,6 +32,7 @@
     var readTimer = null;
     var readLinks = new WeakMap();
     var sentSelf = null;
+    var lastList = null;
 
     function load(d) {
       data = d || { on: false, names: [] };
@@ -142,7 +143,7 @@
         return;
       }
       coveredPath = path;
-      o.styleEl('sv-friend-story').textContent = 'body{visibility:hidden!important}';
+      o.styleEl('sv-friend-story').textContent = 'body{visibility:hidden!important;opacity:0!important;pointer-events:none!important}';
       pauseAll();
       o.post({ type: 'friendStory' });
     }
@@ -152,7 +153,7 @@
     // ---------- b. profielen en losse posts ----------
 
     function pageName(path) {
-      var m = path.match(/^\/([^/]+)(?:\/(?:reels|tagged))?\/?$/);
+      var m = path.match(/^\/([^/]+)(?:\/(?:reels|tagged|reposts))?\/?$/);
       if (!m) m = path.match(/^\/([^/]+)\/(?:p|reel|tv)\/[^/]+/);
       if (m) return clean(m[1]);
       if (!/^\/(p|reel|tv)\//.test(path)) return null;
@@ -198,11 +199,27 @@
 
     // ---------- d. meelezen ----------
 
+    // De site wisselt het adres voordat de nieuwe pagina er staat. Alleen de knop "Profiel bewerken"
+    // is dus niet genoeg: die kan nog van je eigen profiel zijn terwijl het adres al van een ander is.
+    function pageShows(name) {
+      if (new RegExp('\\(@' + name.replace(/\./g, '\\.') + '\\)', 'i').test(document.title)) return true;
+      var main = document.querySelector('main,[role="main"]');
+      if (!main) return false;
+      var heads = main.querySelectorAll('h1,h2');
+      for (var i = 0; i < heads.length; i++) if ((heads[i].textContent || '').trim().toLowerCase() === name) return true;
+      var links = main.querySelectorAll('a[href]');
+      for (var j = 0; j < links.length; j++) {
+        var m = (linkPath(links[j]) || '').match(/^\/([^/]+)\/(?:followers|following|tagged|saved)\/?$/);
+        if (m && clean(m[1]) === name) return true;
+      }
+      return false;
+    }
+
     function reportSelf() {
       if (!data.sync && !data.on) return;
       var m = location.pathname.match(/^\/([^/]+)\/?$/);
       var name = m && clean(m[1]);
-      if (!name || name === sentSelf || !o.selfSelector || !document.querySelector(o.selfSelector)) return;
+      if (!name || name === sentSelf || !o.selfSelector || !document.querySelector(o.selfSelector) || !pageShows(name)) return;
       sentSelf = name;
       if (name !== data.self) o.post({ type: 'friendSelf', name: name });
     }
@@ -233,6 +250,27 @@
       return false;
     }
 
+    // Van Volgend naar Volgers (of andersom): rijen van de vorige lijst kunnen er nog staan. Zonder
+    // dit telt iedereen die je volgt ook als volger, en dus als vriend. Liever iemand missen.
+    function checkListSwitch() {
+      var list = ownList();
+      if (!list || list === lastList) return;
+      if (lastList) {
+        var isRead = function (a) { return readLinks.has(a); };
+        var links = document.querySelectorAll('a[href]');
+        var old = [];
+        for (var i = 0; i < links.length; i++) {
+          var name = linkName(links[i], false);
+          if (!name || isRead(links[i])) continue;
+          // Een rij die nog niet gelezen was, maar tussen gelezen rijen staat.
+          var box = rowOf(links[i], name, document.body).parentElement;
+          if (box && Array.from(box.querySelectorAll('a[href]')).some(isRead)) old.push([links[i], name]);
+        }
+        old.forEach(function (o) { readLinks.set(o[0], o[1]); });
+      }
+      lastList = list;
+    }
+
     function readList() {
       readTimer = null;
       var list = ownList();
@@ -244,9 +282,8 @@
       var found = new Set();
       for (var i = 0; i < links.length; i++) {
         var name = linkName(links[i], false);
-        var key = list + '|' + name;
-        if (!name || name === data.self || readLinks.get(links[i]) === key) continue;
-        readLinks.set(links[i], key);
+        if (!name || name === data.self || readLinks.get(links[i]) === name) continue;
+        readLinks.set(links[i], name);
         if (list === 'following' && hasFollowButton(rowOf(links[i], name, root))) continue;
         found.add(name);
       }
@@ -258,6 +295,7 @@
     function scan(root) {
       if (root && root.nodeType === 3) root = root.parentElement;
       if (!root || root.nodeType !== 1) return;
+      checkListSwitch();
       if (ownList() && !readTimer) readTimer = setTimeout(readList, READ_MS);
       if (!data.on || !o.onFeed()) return;
       within(root, o.postSelector, checkPost);
@@ -272,12 +310,14 @@
       coveredPath = null;
       o.styleEl('sv-friend-story').textContent = '';
       sentSelf = null;
+      if (!data.sync) lastList = null;
       route();
       scan(document.body);
     }
 
     function route() {
       checkStory();
+      checkListSwitch();
       reportSelf();
     }
 
