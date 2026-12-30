@@ -643,7 +643,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Time's up. It's off again."
+            "value": "Time's up. It's blocked again."
           }
         },
         "nl": {
@@ -2029,7 +2029,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Still off. You can decide from %@"
+            "value": "Still blocked. You can decide after %@"
           }
         },
         "nl": {
@@ -2125,7 +2125,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open until %@, then off again by itself"
+            "value": "Open until %@, then blocked again by itself"
           }
         },
         "nl": {
@@ -2143,7 +2143,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open until I close it"
+            "value": "Open until I block it again"
           }
         },
         "nl": {

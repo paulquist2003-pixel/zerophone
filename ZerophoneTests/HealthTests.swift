@@ -118,8 +118,9 @@ final class HealthTests: XCTestCase {
         h.record(.suggested, .quiet)
         let text = h.report(page: "pagina: feed")
         for area in HealthArea.allCases { XCTAssertTrue(text.contains(area.label), area.label) }
-        XCTAssertTrue(text.contains("[ja nee]"), text)
-        XCTAssertTrue(text.contains("[niets]"), text)
+        // De simulator staat in het Engels; de controle volgt de taal van de app.
+        XCTAssertTrue(text.contains("[\(String(localized: "ja")) \(String(localized: "nee"))]"), text)
+        XCTAssertTrue(text.contains("[\(String(localized: "niets"))]"), text)
     }
 }
 
