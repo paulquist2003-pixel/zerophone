@@ -17,9 +17,9 @@ jobs:
       fail-fast: false
       matrix:
         groep:
-          - { naam: d, tests: "testTentamen:light testVergrootglas:light" }
+          - { naam: alles, tests: "testTentamen:light testVergrootglas:light testKwartier:light testMomenten:light testPincode:light testBerichtje:light testLink:light testNadelen:light testTeller:dark" }
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -76,7 +76,7 @@ jobs:
           done
 
       - name: Opnemen
-        timeout-minutes: 25
+        timeout-minutes: 35
         run: |
           mkdir -p "$RUNNER_TEMP/opnames"
           FOUT=0
