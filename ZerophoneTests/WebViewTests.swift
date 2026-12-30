@@ -162,9 +162,16 @@ final class WebViewTests: XCTestCase {
 
     /// Meting: is de lege inlogpagina van ons? Dezelfde pagina zonder Zerophone, met alleen onze
     /// user agent, en in Zerophone zelf. Alle drie leeg: dan ligt het aan de site of aan dit netwerk.
+    func testWeigeringVanDeSite() {
+        for status in [429, 500, 503] { XCTAssertTrue(LoadProblem.isRefusal(status: status)) }
+        for status in [200, 302, 401, 404] { XCTAssertFalse(LoadProblem.isRefusal(status: status)) }
+    }
+
     func testMetingInlogpagina() async {
         executionTimeAllowance = 300
         let url = URL(string: "https://www.instagram.com/accounts/login/")!
+        let status = (try? await URLSession.shared.data(from: url))?.1 as? HTTPURLResponse
+        print("METING inloggen: antwoord \(status?.statusCode ?? -1)")
         let kaal = WKWebViewConfiguration()
         kaal.websiteDataStore = .nonPersistent()
         let metAgent = WKWebViewConfiguration()

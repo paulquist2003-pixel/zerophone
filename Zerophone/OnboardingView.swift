@@ -37,13 +37,6 @@ struct OnboardingView: View {
     @State private var page = 0
     private let lastPage = 2
 
-    init(onDone: @escaping () -> Void) {
-        self.onDone = onDone
-        // Standaard is het bolletje van de huidige pagina wit, en in de lichte weergave onzichtbaar.
-        UIPageControl.appearance().currentPageIndicatorTintColor = .label
-        UIPageControl.appearance().pageIndicatorTintColor = .tertiaryLabel
-    }
-
     var body: some View {
         VStack(spacing: 0) {
             TabView(selection: $page) {
@@ -51,8 +44,19 @@ struct OnboardingView: View {
                 HonestPage().tag(1)
                 StartPage().tag(2)
             }
-            .tabViewStyle(.page(indexDisplayMode: .always))
-            .indexViewStyle(.page(backgroundDisplayMode: .always))
+            .tabViewStyle(.page(indexDisplayMode: .never))
+
+            // Eigen bolletjes onder de tekst: die van iOS vallen er bij grote letters overheen.
+            HStack(spacing: 8) {
+                ForEach(0...lastPage, id: \.self) { i in
+                    Circle()
+                        .fill(i == page ? Color.primary : Color.secondary.opacity(0.35))
+                        .frame(width: 8, height: 8)
+                }
+            }
+            .padding(.vertical, 12)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Pagina \(page + 1) van \(lastPage + 1)")
 
             Button {
                 if page < lastPage { withAnimation { page += 1 } } else { onDone() }
@@ -95,7 +99,7 @@ private struct HonestPage: View {
                     Label {
                         Text(item.text)
                     } icon: {
-                        Image(systemName: item.icon).foregroundStyle(.secondary)
+                        Image(systemName: item.icon).foregroundStyle(.secondary).frame(minWidth: 28)
                     }
                 }
             }
@@ -130,7 +134,7 @@ struct LoginHelp: View {
                 Text(ZerophoneTexts.loginHelp)
             }
         } icon: {
-            Image(systemName: "person.badge.key").foregroundStyle(.secondary)
+            Image(systemName: "person.badge.key").foregroundStyle(.secondary).frame(minWidth: 28)
         }
     }
 }

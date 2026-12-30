@@ -271,6 +271,10 @@ final class WebViewStore: NSObject, ObservableObject {
         } else {
             problem = .other
         }
+        show(problem)
+    }
+
+    private func show(_ problem: LoadProblem) {
         if hasCommittedPage {
             markReady()   // de oude pagina blijft staan; geen laadscherm eroverheen houden
             showBanner(problem.title)
@@ -626,12 +630,17 @@ final class WebViewStore: NSObject, ObservableObject {
 
 /// Waarom de eerste pagina niet laadt, met de tekst voor het foutscherm.
 enum LoadProblem {
-    case offline, screenTime, other
+    case offline, screenTime, refused, other
+
+    /// Te veel verzoeken (429) of een storing bij Instagram. Zulke antwoorden zijn vaak een lege
+    /// pagina. Andere foutcodes, zoals 404, hebben een eigen pagina van de site.
+    static func isRefusal(status: Int) -> Bool { status == 429 || (500...599).contains(status) }
 
     var title: String {
         switch self {
         case .offline: return "Geen verbinding"
         case .screenTime: return "Geblokkeerd door Schermtijd"
+        case .refused: return "Instagram geeft geen antwoord"
         case .other: return "Instagram laadt niet"
         }
     }
@@ -640,6 +649,7 @@ enum LoadProblem {
         switch self {
         case .offline: return "Controleer je internet en probeer het opnieuw."
         case .screenTime: return "Staat instagram.com bij de websitelimieten van Schermtijd? Haal hem daar weg: de limiet hoort op de app, niet op de website."
+        case .refused: return "Instagram heeft een storing of laat je verbinding even niet toe. Wacht een paar minuten. Gebruik je een VPN, zet die dan uit."
         case .other: return "Probeer het over een tijdje opnieuw."
         }
     }
@@ -648,7 +658,7 @@ enum LoadProblem {
         switch self {
         case .offline: return "wifi.slash"
         case .screenTime: return "hourglass"
-        case .other: return "exclamationmark.triangle"
+        case .refused, .other: return "exclamationmark.triangle"
         }
     }
 }
@@ -760,6 +770,19 @@ extension WebViewStore: WKNavigationDelegate {
         }
 
         return .allow
+    }
+
+    /// Weigert Instagram de pagina, dan geen leeg wit scherm maar uitleg.
+    func webView(_ webView: WKWebView,
+                 decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {
+        if navigationResponse.isForMainFrame,
+           let http = navigationResponse.response as? HTTPURLResponse,
+           LoadProblem.isRefusal(status: http.statusCode) {
+            endRefreshing()
+            show(.refused)
+            return .cancel
+        }
+        return navigationResponse.canShowMIMEType ? .allow : .cancel
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
