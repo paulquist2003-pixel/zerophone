@@ -29,6 +29,7 @@ final class SmokeTests: XCTestCase {
         shot("1b-goed-om-te-weten")
         app.buttons["Volgende"].tap()
         sleep(1)
+        XCTAssertTrue(app.staticTexts["Instagram kan vragen of jij dit bent"].exists)
         shot("1c-waar-beginnen")
         app.buttons["Naar Instagram"].tap()
         XCTAssertTrue(app.tabBars.buttons["Zerophone"].waitForExistence(timeout: 10))
