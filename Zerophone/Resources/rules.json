@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "platforms": {
     "instagram": {
       "allowedHostSuffixes": ["instagram.com", "facebook.com", "fbcdn.net", "cdninstagram.com"],
@@ -32,7 +32,7 @@
       "feedFilter": {
         "feedPaths": ["/"],
         "postSelector": "article, [role='article']",
-        "followTexts": ["Follow", "Volgen"],
+        "followTexts": ["Follow", "Follow back", "Follow Back", "Volgen", "Terugvolgen"],
         "endAfterHidden": 5,
         "endText": "Je bent bij. Dit waren de posts van de accounts die je volgt."
       },

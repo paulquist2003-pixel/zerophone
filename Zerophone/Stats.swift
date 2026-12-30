@@ -6,11 +6,11 @@ enum StopKind: String, CaseIterable {
 
     var label: String {
         switch self {
-        case .reels: return "Reels"
-        case .explore: return "Verkennen"
-        case .swipe: return "Doorswipen"
-        case .feedEnd: return "Einde van de feed"
-        case .other: return "Overig (stories, enz.)"
+        case .reels: return String(localized: "Reels")
+        case .explore: return String(localized: "Verkennen")
+        case .swipe: return String(localized: "Doorswipen")
+        case .feedEnd: return String(localized: "Einde van de feed")
+        case .other: return String(localized: "Overig (stories, enz.)")
         }
     }
 
@@ -224,6 +224,11 @@ final class SpeedStore: ObservableObject {
         bump(&restartsPerDay, key: Self.restartsKey, now: now)
     }
 
+    /// "1,4 s" of "1.4 s", naar de taal en regio van de iPhone.
+    nonisolated static func text(_ seconds: Double) -> String {
+        String(localized: "\(seconds.formatted(.number.precision(.fractionLength(1)))) s")
+    }
+
     var medianStartSeconds: Double? {
         guard !recentStarts.isEmpty else { return nil }
         let sorted = recentStarts.sorted()
@@ -252,30 +257,30 @@ enum HealthArea: String, CaseIterable {
 
     var label: String {
         switch self {
-        case .script: return "Filter draait"
-        case .language: return "Taal van Instagram"
-        case .swipe: return "Reels op een ander adres"
-        case .feed: return "Posts in de feed"
-        case .suggested: return "Voorgestelde posts"
-        case .profile: return "Volg je dit account"
-        case .cover: return "Afgeschermde profielen"
-        case .search: return "Zoeken zonder raster"
-        case .video: return "Doorswipen"
+        case .script: return String(localized: "Filter draait")
+        case .language: return String(localized: "Taal van Instagram")
+        case .swipe: return String(localized: "Reels op een ander adres")
+        case .feed: return String(localized: "Posts in de feed")
+        case .suggested: return String(localized: "Voorgestelde posts")
+        case .profile: return String(localized: "Volg je dit account")
+        case .cover: return String(localized: "Afgeschermde profielen")
+        case .search: return String(localized: "Zoeken zonder raster")
+        case .video: return String(localized: "Doorswipen")
         }
     }
 
     /// Wat je ervan merkt.
     var problem: String {
         switch self {
-        case .script: return "Een deel van het filter werkt niet. Er kunnen dingen door komen die je had uitgezet."
-        case .language: return "Instagram staat in een taal die Zerophone niet kent. Zet Instagram op Nederlands of Engels, dan werkt het filter weer."
-        case .swipe: return "Reels lijken op een nieuwe plek te staan, waar Zerophone ze nog niet tegenhoudt."
-        case .feed: return "Zerophone herkent de posts in je feed niet goed meer. Er kunnen voorgestelde posts tussen staan."
-        case .suggested: return "Zerophone herkent voorgestelde posts niet goed meer. Je kunt ze in je feed tegenkomen."
-        case .profile: return "Zerophone ziet op profielen niet goed meer wie je volgt. Accounts die je niet volgt kunnen open staan."
-        case .cover: return "Op profielen die je niet volgt, komen toch foto's in beeld."
-        case .search: return "Bij het zoeken komen toch foto's uit Verkennen in beeld."
-        case .video: return "Zerophone houdt doorswipen in een reel misschien niet meer tegen."
+        case .script: return String(localized: "Een deel van het filter werkt niet. Er kunnen dingen door komen die je had uitgezet.")
+        case .language: return String(localized: "Instagram staat in een taal die Zerophone niet kent. Zet Instagram op Nederlands of Engels, dan werkt het filter weer.")
+        case .swipe: return String(localized: "Reels lijken op een nieuwe plek te staan, waar Zerophone ze nog niet tegenhoudt.")
+        case .feed: return String(localized: "Zerophone herkent de posts in je feed niet goed meer. Er kunnen voorgestelde posts tussen staan.")
+        case .suggested: return String(localized: "Zerophone herkent voorgestelde posts niet goed meer. Je kunt ze in je feed tegenkomen.")
+        case .profile: return String(localized: "Zerophone ziet op profielen niet goed meer wie je volgt. Accounts die je niet volgt kunnen open staan.")
+        case .cover: return String(localized: "Op profielen die je niet volgt, komen toch foto's in beeld.")
+        case .search: return String(localized: "Bij het zoeken komen toch foto's uit Verkennen in beeld.")
+        case .video: return String(localized: "Zerophone houdt doorswipen in een reel misschien niet meer tegen.")
         }
     }
 
@@ -310,10 +315,10 @@ enum HealthState: Equatable {
 
     var label: String {
         switch self {
-        case .unknown: return "nog niet gecontroleerd"
-        case .working: return "werkt"
-        case .suspect: return "misschien stuk"
-        case .broken: return "werkt niet"
+        case .unknown: return String(localized: "nog niet gecontroleerd")
+        case .working: return String(localized: "werkt")
+        case .suspect: return String(localized: "misschien stuk")
+        case .broken: return String(localized: "werkt niet")
         }
     }
 }
@@ -450,20 +455,21 @@ final class HealthStore: ObservableObject {
         let version = info?["CFBundleShortVersionString"] as? String ?? "?"
         let build = info?["CFBundleVersion"] as? String ?? "?"
         let areas = HealthArea.allCases.map { area in
-            let words: [HealthResult: String] = [.ok: "ja", .fail: "nee", .quiet: "niets"]
+            let words: [HealthResult: String] = [.ok: String(localized: "ja"), .fail: String(localized: "nee"), .quiet: String(localized: "niets")]
             let results = results(area).compactMap { words[$0] }.joined(separator: " ")
             return "\(area.label): \(state(area).label) [\(results)]"
         }
         let speed = SpeedStore.shared
-        let start = speed.medianStartSeconds.map { String(format: "%.1f s", $0) } ?? "geen"
-        let commit = speed.firstCommitSeconds.map { String(format: "%.1f s", $0) } ?? "?"
-        let ready = speed.lastStartSeconds.map { String(format: "%.1f s", $0) } ?? "?"
-        return (["Zerophone \(version) (\(build)), iOS \(ProcessInfo.processInfo.operatingSystemVersion.majorVersion).\(ProcessInfo.processInfo.operatingSystemVersion.minorVersion), regels \(RulesStore.shared.rules.version)"]
+        let start = speed.medianStartSeconds.map(SpeedStore.text) ?? String(localized: "geen")
+        let commit = speed.firstCommitSeconds.map(SpeedStore.text) ?? "?"
+        let ready = speed.lastStartSeconds.map(SpeedStore.text) ?? "?"
+        let system = ProcessInfo.processInfo.operatingSystemVersion
+        return ([String(localized: "Zerophone \(version) (\(build)), iOS \(system.majorVersion).\(system.minorVersion), regels \(RulesStore.shared.rules.version)")]
             + areas
-            + ["Start (mediaan): \(start)",
-               "Laatste start: antwoord na \(commit), klaar na \(ready)",
-               "Hele pagina geladen vandaag: \(speed.fullLoadsToday())",
-               "Herstart vandaag: \(speed.restartsToday())",
-               "", "Laatste pagina", page]).joined(separator: "\n")
+            + [String(localized: "Start (mediaan): \(start)"),
+               String(localized: "Laatste start: antwoord na \(commit), klaar na \(ready)"),
+               String(localized: "Hele pagina geladen vandaag: \(speed.fullLoadsToday())"),
+               String(localized: "Herstart vandaag: \(speed.restartsToday())"),
+               "", String(localized: "Laatste pagina"), page]).joined(separator: "\n")
     }
 }

@@ -125,8 +125,8 @@ struct PinGateView: View {
             // Elke seconde opnieuw, zodat de wachttijd zichtbaar aftelt.
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let wait = Int(settings.pinLockRemaining(now: context.date).rounded(.up))
-                PinPadView(title: "Pincode voor de instellingen",
-                           message: wait > 0 ? "Te veel pogingen. Probeer het over \(Self.wait(wait)) opnieuw." : message,
+                PinPadView(title: String(localized: "Pincode voor de instellingen"),
+                           message: wait > 0 ? Self.waitMessage(wait) : message,
                            errors: errors, locked: wait > 0) { code in
                     switch pin.verify(code) {
                     case .ok:
@@ -134,7 +134,7 @@ struct PinGateView: View {
                         onUnlock()
                     case .wrong(let left):
                         errors += 1
-                        message = "Onjuiste pincode. Nog \(left) \(left == 1 ? "poging" : "pogingen")."
+                        message = String(localized: "Onjuiste pincode. Nog \(left) pogingen.")   // enkelvoud: zie de catalogus
                     case .locked:
                         errors += 1
                         message = nil
@@ -166,10 +166,11 @@ struct PinGateView: View {
 }
 
 extension PinGateView {
-    static func wait(_ seconds: Int) -> String {
-        if seconds < 60 { return "\(seconds) \(seconds == 1 ? "seconde" : "seconden")" }
+    /// Enkelvoud en meervoud kiest de catalogus.
+    static func waitMessage(_ seconds: Int) -> String {
+        if seconds < 60 { return String(localized: "Te veel pogingen. Probeer het over \(seconds) seconden opnieuw.") }
         let minutes = (seconds + 59) / 60
-        return minutes == 1 ? "1 minuut" : "\(minutes) minuten"
+        return String(localized: "Te veel pogingen. Probeer het over \(minutes) minuten opnieuw.")
     }
 }
 
@@ -184,8 +185,8 @@ struct PinSetupView: View {
 
     var body: some View {
         NavigationStack {
-            PinPadView(title: firstEntry == nil ? "Kies een pincode van 4 cijfers"
-                                                : "Voer dezelfde pincode nog een keer in",
+            PinPadView(title: firstEntry == nil ? String(localized: "Kies een pincode van 4 cijfers")
+                                                : String(localized: "Voer dezelfde pincode nog een keer in"),
                        message: message, errors: errors) { code in
                 if let first = firstEntry {
                     if code == first {
@@ -194,7 +195,7 @@ struct PinSetupView: View {
                     } else {
                         errors += 1
                         firstEntry = nil
-                        message = "De codes komen niet overeen. Begin opnieuw."
+                        message = String(localized: "De codes komen niet overeen. Begin opnieuw.")
                     }
                 } else {
                     firstEntry = code

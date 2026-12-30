@@ -10,12 +10,16 @@ on:
     paths:
       - "Zerophone/Resources/filter.js"
       - "Zerophone/Resources/rules.json"
+      - "Zerophone/**.swift"
+      - "Zerophone/*.xcstrings"
       - "tests/**"
       - ".github/workflows/filtertest.yml"
   pull_request:
     paths:
       - "Zerophone/Resources/filter.js"
       - "Zerophone/Resources/rules.json"
+      - "Zerophone/**.swift"
+      - "Zerophone/*.xcstrings"
       - "tests/**"
       - ".github/workflows/filtertest.yml"
   workflow_dispatch:
@@ -44,6 +48,10 @@ jobs:
 
       - name: Tests draaien
         run: npm test
+
+      - name: Elke tekst in het Nederlands en het Engels
+        if: always()
+        run: python3 teksten.py
 
       # Echte Chrome (staat al op de runner) met nagemaakte pagina's; er gaat niets naar Instagram.
       - name: Nagebootste wijzigingen van Instagram

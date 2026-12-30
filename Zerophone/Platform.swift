@@ -71,16 +71,16 @@ enum Platform: String, CaseIterable, Identifiable {
     func blockMessage(forPath path: String) -> String {
         if self == .instagram {
             let p = path.lowercased()
-            if p.hasPrefix("/stories/") { return "Stories staan uit" }
-            if p.hasPrefix("/reels/") { return "Reels staan uit" }
-            if p.hasPrefix("/explore/") { return "Verkennen staat uit" }
+            if p.hasPrefix("/stories/") { return String(localized: "Stories staan uit") }
+            if p.hasPrefix("/reels/") { return String(localized: "Reels staan uit") }
+            if p.hasPrefix("/explore/") { return String(localized: "Verkennen staat uit") }
         }
         return blockMessage
     }
 
     var blockMessage: String {
         switch self {
-        case .instagram: return "Reels en Verkennen staan uit"
+        case .instagram: return String(localized: "Reels en Verkennen staan uit")
         case .snapchat: return "Spotlight en Discover staan uit"
         }
     }

@@ -33,9 +33,7 @@ struct ZerophoneTab: View {
                     } header: {
                         Text("Het filter mist misschien iets")
                     } footer: {
-                        Text(area == .language || settings.isOn(.messagesOnly)
-                             ? "Zerophone heeft dit zelf gemerkt. Er is niets verstuurd."
-                             : "Zerophone heeft dit zelf gemerkt; waarschijnlijk is Instagram veranderd. Er is niets verstuurd. Wil je tot een update niets tegenkomen, zet dan in de instellingen Alleen berichten aan. Terugzetten kan \(settings.delayHours == 0 ? "altijd meteen" : "tien minuten lang meteen, daarna pas na je bedenktijd van \(settings.delayHours) uur").")
+                        Text(warningFooter(area))
                     }
                 }
 
@@ -57,14 +55,14 @@ struct ZerophoneTab: View {
                 }
 
                 Section {
-                    StatRow(title: "Vandaag", value: Self.duration(usage.todayMinutes()),
+                    StatRow(title: String(localized: "Vandaag"), value: Self.duration(usage.todayMinutes()),
                             spoken: Self.spoken(usage.todayMinutes()))
-                    StatRow(title: "Gemiddeld per dag (7 dagen)", value: Self.duration(usage.weekAverageMinutes()),
+                    StatRow(title: String(localized: "Gemiddeld per dag (7 dagen)"), value: Self.duration(usage.weekAverageMinutes()),
                             spoken: Self.spoken(usage.weekAverageMinutes()))
                     NavigationLink {
                         StoppedView()
                     } label: {
-                        StatRow(title: "Vandaag tegengehouden", value: "\(stats.today)")
+                        StatRow(title: String(localized: "Vandaag tegengehouden"), value: "\(stats.today)")
                     }
                 } header: {
                     Text("Tijd in Zerophone")
@@ -76,7 +74,7 @@ struct ZerophoneTab: View {
                     Button {
                         showSettings = true
                     } label: {
-                        Label(settings.hasPin ? "Instellingen (met pincode)" : "Instellingen",
+                        Label(settings.hasPin ? String(localized: "Instellingen (met pincode)") : String(localized: "Instellingen"),
                               systemImage: settings.hasPin ? "lock.fill" : "gearshape")
                             .labelStyle(.adaptive)
                     }
@@ -93,8 +91,8 @@ struct ZerophoneTab: View {
                     }
                 } footer: {
                     Text(settings.isOn(.messagesOnly)
-                         ? "Alleen berichten staat aan, dus je begint altijd bij je berichten."
-                         : "Geldt bij de volgende start. Berichten ook als je een half uur weg was.")
+                         ? String(localized: "Alleen berichten staat aan, dus je begint altijd bij je berichten.")
+                         : String(localized: "Geldt bij de volgende start. Berichten ook als je een half uur weg was."))
                 }
 
                 ReminderSection()
@@ -131,11 +129,22 @@ struct ZerophoneTab: View {
         }
     }
 
+    private func warningFooter(_ area: HealthArea) -> String {
+        if area == .language || settings.isOn(.messagesOnly) {
+            return String(localized: "Zerophone heeft dit zelf gemerkt. Er is niets verstuurd.")
+        }
+        let advice = String(localized: "Zerophone heeft dit zelf gemerkt; waarschijnlijk is Instagram veranderd. Er is niets verstuurd. Wil je tot een update niets tegenkomen, zet dan in de instellingen Alleen berichten aan.")
+        let back = settings.delayHours == 0
+            ? String(localized: "Terugzetten kan altijd meteen.")
+            : String(localized: "Terugzetten kan tien minuten lang meteen, daarna pas na je bedenktijd van \(settings.delayHours) uur.")
+        return advice + " " + back
+    }
+
     private var needsPin: Bool { !pinDone && !settings.hasPin }
 
     private static func duration(_ minutes: Int) -> String {
-        if minutes < 60 { return "\(minutes) min" }
-        return "\(minutes / 60) u \(minutes % 60) min"
+        if minutes < 60 { return String(localized: "\(minutes) min") }
+        return String(localized: "\(minutes / 60) u \(minutes % 60) min")
     }
 
     /// Voluit, want VoiceOver leest "2 u 5 min" als losse letters.
@@ -151,9 +160,9 @@ private struct StoppedView: View {
     var body: some View {
         List {
             Section {
-                StatRow(title: "Vandaag", value: "\(stats.today)")
-                StatRow(title: "Laatste 7 dagen", value: "\(stats.weekTotal)")
-                StatRow(title: "Totaal", value: "\(stats.total)")
+                StatRow(title: String(localized: "Vandaag"), value: "\(stats.today)")
+                StatRow(title: String(localized: "Laatste 7 dagen"), value: "\(stats.weekTotal)")
+                StatRow(title: String(localized: "Totaal"), value: "\(stats.total)")
 
                 if stats.weekTotal > 0 {
                     Chart(stats.lastDays(7)) { day in
@@ -265,9 +274,9 @@ private struct TroubleshootView: View {
         List {
             Section {
                 ForEach(HealthArea.allCases, id: \.self) { area in
-                    StatRow(title: area.label, value: health.isActive(area) ? health.state(area).label : "door jou uitgezet")
+                    StatRow(title: area.label, value: health.isActive(area) ? health.state(area).label : String(localized: "door jou uitgezet"))
                 }
-                StatRow(title: "Laatst gecontroleerd", value: Self.moment(health.lastChecked))
+                StatRow(title: String(localized: "Laatst gecontroleerd"), value: Self.moment(health.lastChecked))
                 ShareLink(item: report) { Label("Deel controle", systemImage: "square.and.arrow.up").labelStyle(.adaptive) }
                     .disabled(report.isEmpty)
             } header: {
@@ -277,11 +286,11 @@ private struct TroubleshootView: View {
             }
 
             Section {
-                StatRow(title: "Instagram klaar na (laatste start)", value: Self.seconds(speed.lastStartSeconds))
-                StatRow(title: "Waarvan wachten op het eerste antwoord", value: Self.seconds(speed.firstCommitSeconds))
-                StatRow(title: "Mediaan laatste 10 starts", value: Self.seconds(speed.medianStartSeconds))
-                StatRow(title: "Hele pagina geladen vandaag", value: "\(speed.fullLoadsToday())")
-                StatRow(title: "Herstart na achtergrond vandaag", value: "\(speed.restartsToday())")
+                StatRow(title: String(localized: "Instagram klaar na (laatste start)"), value: Self.seconds(speed.lastStartSeconds))
+                StatRow(title: String(localized: "Waarvan wachten op het eerste antwoord"), value: Self.seconds(speed.firstCommitSeconds))
+                StatRow(title: String(localized: "Mediaan laatste 10 starts"), value: Self.seconds(speed.medianStartSeconds))
+                StatRow(title: String(localized: "Hele pagina geladen vandaag"), value: "\(speed.fullLoadsToday())")
+                StatRow(title: String(localized: "Herstart na achtergrond vandaag"), value: "\(speed.restartsToday())")
             } header: {
                 Text("Snelheid")
             } footer: {
@@ -294,12 +303,11 @@ private struct TroubleshootView: View {
     }
 
     private static func moment(_ date: Date?) -> String {
-        date?.formatted(.relative(presentation: .named).locale(Locale(identifier: "nl_NL"))) ?? "nog niet"
+        date?.formatted(.relative(presentation: .named)) ?? String(localized: "nog niet")
     }
 
     private static func seconds(_ value: Double?) -> String {
-        guard let value else { return "nog niet gemeten" }
-        return String(format: "%.1f s", value).replacingOccurrences(of: ".", with: ",")
+        value.map(SpeedStore.text) ?? String(localized: "nog niet gemeten")
     }
 }
 

@@ -56,8 +56,10 @@ final class ReminderStore: NSObject, ObservableObject {
     static func requests(for times: [Int]) -> [UNNotificationRequest] {
         cleaned(times).map { minutes in
             let content = UNMutableNotificationContent()
-            content.title = "Even je berichten bekijken?"
-            content.body = "Dit is je vaste moment. Of er iets nieuws is, zie je in Zerophone."
+            // iOS vertaalt pas als de melding verschijnt; anders houdt hij de taal van het inplannen.
+            content.title = NSString.localizedUserNotificationString(forKey: "Even je berichten bekijken?", arguments: nil)
+            content.body = NSString.localizedUserNotificationString(
+                forKey: "Dit is je vaste moment. Of er iets nieuws is, zie je in Zerophone.", arguments: nil)
             content.sound = .default
             let trigger = UNCalendarNotificationTrigger(
                 dateMatching: DateComponents(hour: minutes / 60, minute: minutes % 60), repeats: true)

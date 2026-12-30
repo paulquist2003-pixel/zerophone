@@ -1,0 +1,4170 @@
+{
+  "sourceLanguage": "nl",
+  "strings": {
+    "%@ geeft geen antwoord": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ isn't responding"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ geeft geen antwoord"
+          }
+        }
+      },
+      "comment": "Instagram-tab"
+    },
+    "%@ heeft een storing of laat je verbinding even niet toe. Wacht een paar minuten. Gebruik je een VPN, zet die dan uit.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is down or isn't accepting your connection right now. Wait a few minutes. If you use a VPN, turn it off."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ heeft een storing of laat je verbinding even niet toe. Wacht een paar minuten. Gebruik je een VPN, zet die dan uit."
+          }
+        }
+      },
+      "comment": "Instagram-tab"
+    },
+    "%@ s": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ s"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ s"
+          }
+        }
+      },
+      "comment": "Problemen oplossen - het getal komt uit formatted(), dus 1,4 of 1.4"
+    },
+    "%lld keer tegengehouden": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Stopped %lld time"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Stopped %lld times"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld keer tegengehouden"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld keer tegengehouden"
+                }
+              }
+            }
+          }
+        }
+      },
+      "comment": "Tab Zerophone - VoiceOver"
+    },
+    "%lld min": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "%lld u %lld min": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld hr %2$lld min"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld u %2$lld min"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "%lld uur": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld hours"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld uur"
+          }
+        }
+      },
+      "comment": "Instellingen - bedenktijd: 6, 12, 24, 48 of 72"
+    },
+    "%lld van %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld van %2$lld"
+          }
+        }
+      },
+      "comment": "Eerste start - VoiceOver, na \"Pagina\""
+    },
+    "%lld van %lld cijfers ingevoerd": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld digits entered"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld van %2$lld cijfers ingevoerd"
+          }
+        }
+      },
+      "comment": "Pincode - VoiceOver"
+    },
+    "15 minuten open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open for 15 minutes"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 minuten open"
+          }
+        }
+      },
+      "comment": "De vraag na de bedenktijd"
+    },
+    "Aan is streng. Met Alleen berichten zie je alleen je inbox, geen feed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On is the strict setting. With Messages only, you see just your inbox and no feed."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aan is streng. Met Alleen berichten zie je alleen je inbox, geen feed."
+          }
+        }
+      },
+      "comment": "Instellingen"
+    },
+    "Afgeschermde profielen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hidden profiles"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afgeschermde profielen"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "Alle statistieken wissen?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erase all statistics?"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle statistieken wissen?"
+          }
+        }
+      },
+      "comment": "Instellingen"
+    },
+    "Alleen berichten": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messages only"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alleen berichten"
+          }
+        }
+      },
+      "comment": "Instellingen"
+    },
+    "Alleen berichten staat aan, dus je begint altijd bij je berichten.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messages only is on, so you always start with your messages."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alleen berichten staat aan, dus je begint altijd bij je berichten."
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Annuleer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuleer"
+          }
+        }
+      },
+      "comment": "Instellingen"
+    },
+    "Annuleer kortere bedenktijd": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel shorter waiting period"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuleer kortere bedenktijd"
+          }
+        }
+      },
+      "comment": "Instellingen - VoiceOver"
+    },
+    "Annuleer openzetten van %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel unblocking %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuleer openzetten van %@"
+          }
+        }
+      },
+      "comment": "De vraag na de bedenktijd - VoiceOver"
+    },
+    "Automatisch afspelen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videos that play by themselves"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch afspelen"
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Bedenktijd": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting period"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bedenktijd"
+          }
+        }
+      },
+      "comment": "Instellingen"
+    },
+    "Begin bij": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start with"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Begin bij"
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Bekijk en deel de controle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View and share the check"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bekijk en deel de controle"
+          }
+        }
+      },
+      "comment": "Waarschuwing van het filter"
+    },
+    "Berichten": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messages"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Berichten"
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Bij het zoeken komen toch foto's uit Verkennen in beeld.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photos from Explore are showing when you search."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bij het zoeken komen toch foto's uit Verkennen in beeld."
+          }
+        }
+      },
+      "comment": "Waarschuwing van het filter"
+    },
+    "Blijft": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What stays"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blijft"
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Blijft Instagram met die limiet ook in Zerophone dicht, haal hem dan weg.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If that limit also closes Instagram inside Zerophone, remove it."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blijft Instagram met die limiet ook in Zerophone dicht, haal hem dan weg."
+          }
+        }
+      },
+      "comment": "Maak het af"
+    },
+    "Controleer je internet en probeer het opnieuw.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check your internet connection and try again."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controleer je internet en probeer het opnieuw."
+          }
+        }
+      },
+      "comment": "Instagram-tab"
+    },
+    "Dag": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dag"
+          }
+        }
+      },
+      "comment": "Tab Zerophone - VoiceOver bij de grafiek"
+    },
+    "Dan zijn je berichten niet te lezen als je tussen apps wisselt.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then your messages can't be read when you switch between apps."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dan zijn je berichten niet te lezen als je tussen apps wisselt."
+          }
+        }
+      },
+      "comment": "Privacy"
+    },
+    "Dat is geen Instagram-link.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That isn't an Instagram link."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dat is geen Instagram-link."
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "De %@-app openen staat uit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening the %@ app is off"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De %@-app openen staat uit"
+          }
+        }
+      },
+      "comment": "Instagram-tab - balkje"
+    },
+    "De codes komen niet overeen. Begin opnieuw.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The passcodes don't match. Start again."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De codes komen niet overeen. Begin opnieuw."
+          }
+        }
+      },
+      "comment": "Pincode"
+    },
+    "De pincode vervalt op %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The passcode is removed on %@."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De pincode vervalt op %@."
+          }
+        }
+      },
+      "comment": "Pincode"
+    },
+    "De pincode vervalt over %lld uur. Tot die tijd blijven de instellingen op slot.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The passcode is removed in %lld hours. Until then, the settings stay locked."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De pincode vervalt over %lld uur. Tot die tijd blijven de instellingen op slot."
+          }
+        }
+      },
+      "comment": "Pincode - altijd minstens 24"
+    },
+    "De tijd is om. Het staat weer dicht.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time's up. It's off again."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De tijd is om. Het staat weer dicht."
+          }
+        }
+      },
+      "comment": "Instagram-tab - balkje"
+    },
+    "Deel controle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share check"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deel controle"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "Deze pagina opent niet in Zerophone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This page doesn't open in Zerophone"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze pagina opent niet in Zerophone"
+          }
+        }
+      },
+      "comment": "Instagram-tab - balkje"
+    },
+    "Dit heb ik gedaan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I've done this"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit heb ik gedaan"
+          }
+        }
+      },
+      "comment": "Maak het af"
+    },
+    "Dit is je vaste moment. Of er iets nieuws is, zie je in Zerophone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the time you picked. Open Zerophone to see if there is anything new."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit is je vaste moment. Of er iets nieuws is, zie je in Zerophone."
+          }
+        }
+      },
+      "comment": "Kijkmomenten - melding"
+    },
+    "Doorswipen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swiping on"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doorswipen"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Doorswipen na een gedeelde video": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swiping on after a shared video"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doorswipen na een gedeelde video"
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Dubbeltik om te sluiten": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Double-tap to dismiss"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dubbeltik om te sluiten"
+          }
+        }
+      },
+      "comment": "Instagram-tab - VoiceOver"
+    },
+    "Een deel van het filter werkt niet. Er kunnen dingen door komen die je had uitgezet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part of the filter isn't working. Things you turned off may get through."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een deel van het filter werkt niet. Er kunnen dingen door komen die je had uitgezet."
+          }
+        }
+      },
+      "comment": "Waarschuwing van het filter"
+    },
+    "Een herinnering om je berichten te bekijken. Zerophone kan niet zien of er iets nieuws is.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A reminder to read your messages. Zerophone can't tell if there is anything new."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een herinnering om je berichten te bekijken. Zerophone kan niet zien of er iets nieuws is."
+          }
+        }
+      },
+      "comment": "Kijkmomenten"
+    },
+    "Een limiet op Instagram in Schermtijd kan ook de website blokkeren, en die gebruikt Zerophone. Haal de limiet weg. Je kunt ook de Instagram-app verwijderen, dan is de limiet niet nodig.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Screen Time limit on Instagram can also block the website, which Zerophone uses. Remove the limit. You can also delete the Instagram app, and then you don't need the limit."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een limiet op Instagram in Schermtijd kan ook de website blokkeren, en die gebruikt Zerophone. Haal de limiet weg. Je kunt ook de Instagram-app verwijderen, dan is de limiet niet nodig."
+          }
+        }
+      },
+      "comment": "Instagram-tab"
+    },
+    "Een video die een vriend je stuurt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A video a friend sends you"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een video die een vriend je stuurt"
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Einde van de feed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End of the feed"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einde van de feed"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Even je berichten bekijken?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time to check your messages?"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Even je berichten bekijken?"
+          }
+        }
+      },
+      "comment": "Kijkmomenten - melding"
+    },
+    "Eén video bekijken mag, doorswipen niet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can watch one video, but not swipe on"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eén video bekijken mag, doorswipen niet"
+          }
+        }
+      },
+      "comment": "Instagram-tab - balkje"
+    },
+    "Feed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feed"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feed"
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Feedback sturen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send feedback"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feedback sturen"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Filter draait": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter is running"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter draait"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "Filtercontrole": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter check"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtercontrole"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "Geblokkeerd door Schermtijd": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocked by Screen Time"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geblokkeerd door Schermtijd"
+          }
+        }
+      },
+      "comment": "Instagram-tab"
+    },
+    "Geen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen"
+          }
+        }
+      },
+      "comment": "Instellingen - bedenktijd"
+    },
+    "Geen verbinding": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connection"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen verbinding"
+          }
+        }
+      },
+      "comment": "Instagram-tab"
+    },
+    "Geldt bij de volgende start. Berichten ook als je een half uur weg was.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applies the next time you open the app. Messages also opens after you've been away for half an hour."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geldt bij de volgende start. Berichten ook als je een half uur weg was."
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Gemiddeld per dag (7 dagen)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily average (7 days)"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemiddeld per dag (7 dagen)"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Goed om te weten": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good to know"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goed om te weten"
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Haalt je Instagram-login en alles wat de website heeft opgeslagen van dit toestel. Je instellingen in Zerophone blijven staan. Bij Instagram zelf kan deze sessie nog in je lijst met ingelogde apparaten staan.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removes your Instagram sign-in and everything the website stored on this device. Your Zerophone settings stay. Instagram may still show this session in your list of signed-in devices."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haalt je Instagram-login en alles wat de website heeft opgeslagen van dit toestel. Je instellingen in Zerophone blijven staan. Bij Instagram zelf kan deze sessie nog in je lijst met ingelogde apparaten staan."
+          }
+        }
+      },
+      "comment": "Privacy"
+    },
+    "Hele pagina geladen vandaag": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full page loads today"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hele pagina geladen vandaag"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "Hele pagina geladen vandaag: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full page loads today: %lld"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hele pagina geladen vandaag: %lld"
+          }
+        }
+      },
+      "comment": "Controle die je deelt"
+    },
+    "Herinner me": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remind me"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herinner me"
+          }
+        }
+      },
+      "comment": "Kijkmomenten"
+    },
+    "Herstart na achtergrond vandaag": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restarts from the background today"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herstart na achtergrond vandaag"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "Herstart vandaag: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restarts today: %lld"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herstart vandaag: %lld"
+          }
+        }
+      },
+      "comment": "Controle die je deelt"
+    },
+    "Het filter mist misschien iets": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The filter may be missing something"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het filter mist misschien iets"
+          }
+        }
+      },
+      "comment": "Waarschuwing van het filter"
+    },
+    "Het filter mist misschien iets. Kijk in de tab Zerophone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The filter may be missing something. Check the Zerophone tab."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het filter mist misschien iets. Kijk in de tab Zerophone."
+          }
+        }
+      },
+      "comment": "Waarschuwing van het filter - balkje"
+    },
+    "Houd het Instagram-icoon ingedrukt en verwijder de app. Je account en je berichten blijven bestaan. Concepten die je in de app had bewaard, gaan weg.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch and hold the Instagram icon and delete the app. Your account and messages stay. Drafts you saved in the app are lost."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Houd het Instagram-icoon ingedrukt en verwijder de app. Je account en je berichten blijven bestaan. Concepten die je in de app had bewaard, gaan weg."
+          }
+        }
+      },
+      "comment": "Maak het af"
+    },
+    "Hulp en uitleg": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Help"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hulp en uitleg"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Iets openzetten kan pas na een bedenktijd, standaard 48 uur. Strenger zetten gaat direct.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can only turn something back on after a waiting period, 48 hours by default. Making things stricter works immediately."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iets openzetten kan pas na een bedenktijd, standaard 48 uur. Strenger zetten gaat direct."
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Inloggen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signing in"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inloggen"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Instagram kan vragen of jij dit bent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instagram may ask if it's you"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instagram kan vragen of jij dit bent"
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Instagram klaar na (laatste start)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instagram ready after (last start)"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instagram klaar na (laatste start)"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "Instagram laadt niet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instagram won't load"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instagram laadt niet"
+          }
+        }
+      },
+      "comment": "Instagram-tab"
+    },
+    "Instagram laden": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading Instagram"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instagram laden"
+          }
+        }
+      },
+      "comment": "Instagram-tab - VoiceOver"
+    },
+    "Instagram laden duurt langer dan normaal.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instagram is taking longer than usual to load."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instagram laden duurt langer dan normaal."
+          }
+        }
+      },
+      "comment": "Instagram-tab"
+    },
+    "Instagram staat in een taal die Zerophone niet kent. Zet Instagram op Nederlands of Engels, dan werkt het filter weer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instagram is set to a language Zerophone doesn't know. Set Instagram to English or Dutch and the filter works again."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instagram staat in een taal die Zerophone niet kent. Zet Instagram op Nederlands of Engels, dan werkt het filter weer."
+          }
+        }
+      },
+      "comment": "Waarschuwing van het filter"
+    },
+    "Instellingen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instellingen"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Instellingen (met pincode)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings (with passcode)"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instellingen (met pincode)"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Je bedenktijd is om": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your waiting period is over"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je bedenktijd is om"
+          }
+        }
+      },
+      "comment": "Instellingen"
+    },
+    "Je bedenktijd is om. Kies je nu niets, dan blijft het dicht.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your waiting period is over. If you don't choose, it stays blocked."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je bedenktijd is om. Kies je nu niets, dan blijft het dicht."
+          }
+        }
+      },
+      "comment": "De vraag na de bedenktijd"
+    },
+    "Je bent bij. Dit waren de posts van de accounts die je volgt.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're all caught up. Those were the posts from accounts you follow."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je bent bij. Dit waren de posts van de accounts die je volgt."
+          }
+        }
+      },
+      "comment": "Instagram-tab - staat nu in rules.json"
+    },
+    "Je chats en DM's": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your chats and DMs"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je chats en DM's"
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Je gebruikt wel de website van Instagram. Daarvoor geldt het privacybeleid van Meta.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You do use Instagram's website. Meta's privacy policy applies to that."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je gebruikt wel de website van Instagram. Daarvoor geldt het privacybeleid van Meta."
+          }
+        }
+      },
+      "comment": "Privacy"
+    },
+    "Je krijgt geen meldingen van nieuwe berichten. Je kunt wel een herinnering op vaste tijden zetten.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You don't get a notification when someone messages you. You can set reminders at fixed times."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je krijgt geen meldingen van nieuwe berichten. Je kunt wel een herinnering op vaste tijden zetten."
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Je volgt dit account niet. Zerophone laat daarom geen posts, reels of stories zien. Een bericht sturen kan wel.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You don't follow this account, so Zerophone shows no posts, reels or stories. You can still send a message."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je volgt dit account niet. Zerophone laat daarom geen posts, reels of stories zien. Een bericht sturen kan wel."
+          }
+        }
+      },
+      "comment": "Instagram-tab - staat nu in rules.json"
+    },
+    "Je vrienden blijven. De eindeloze video's niet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your friends stay. The endless videos don't."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je vrienden blijven. De eindeloze video's niet."
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Keer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Times"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keer"
+          }
+        }
+      },
+      "comment": "Tab Zerophone - VoiceOver bij de grafiek"
+    },
+    "Kies": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies"
+          }
+        }
+      },
+      "comment": "Instellingen"
+    },
+    "Kies een pincode van 4 cijfers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a 4-digit passcode"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies een pincode van 4 cijfers"
+          }
+        }
+      },
+      "comment": "Pincode"
+    },
+    "Kies of %@ opengaat": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose whether to unblock %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies of %@ opengaat"
+          }
+        }
+      },
+      "comment": "De vraag na de bedenktijd - VoiceOver"
+    },
+    "Klaar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klaar"
+          }
+        }
+      },
+      "comment": "Instellingen"
+    },
+    "Kopieer een Instagram-link uit een andere app en plak hem hier. Dan opent hij met het filter erop.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy an Instagram link from another app and paste it here. It opens with the filter on."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopieer een Instagram-link uit een andere app en plak hem hier. Dan opent hij met het filter erop."
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Laat de pincode het liefst door iemand anders kiezen. Vergeten? Op het pincodescherm kun je een reset aanvragen. Die duurt minstens 24 uur.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The passcode works best if someone else chooses it. Forgot it? You can request a reset on the passcode screen. That takes at least 24 hours."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laat de pincode het liefst door iemand anders kiezen. Vergeten? Op het pincodescherm kun je een reset aanvragen. Die duurt minstens 24 uur."
+          }
+        }
+      },
+      "comment": "Pincode"
+    },
+    "Laatst gecontroleerd": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last checked"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laatst gecontroleerd"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "Laatste 7 dagen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 7 days"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laatste 7 dagen"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Laatste pagina": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last page"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laatste pagina"
+          }
+        }
+      },
+      "comment": "Controle die je deelt"
+    },
+    "Laatste start: antwoord na %@, klaar na %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last start: response after %1$@, ready after %2$@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laatste start: antwoord na %1$@, klaar na %2$@"
+          }
+        }
+      },
+      "comment": "Controle die je deelt"
+    },
+    "Link openen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a link"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link openen"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Log eerst hier in Zerophone in.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in here in Zerophone first."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log eerst hier in Zerophone in."
+          }
+        }
+      },
+      "comment": "Maak het af"
+    },
+    "Maak het af": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish setting up"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maak het af"
+          }
+        }
+      },
+      "comment": "Maak het af"
+    },
+    "Mediaan laatste 10 starts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Median of the last 10 starts"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mediaan laatste 10 starts"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "Meldingen staan uit voor Zerophone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications are off for Zerophone."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meldingen staan uit voor Zerophone."
+          }
+        }
+      },
+      "comment": "Kijkmomenten"
+    },
+    "Met Berichten lees je wat je vrienden stuurden en ben je zo weer weg. Je feed blijft gewoon bereikbaar. Je kunt dit altijd wijzigen in de tab Zerophone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With Messages, you read what your friends sent and you're out again. Your feed is still there. You can change this any time in the Zerophone tab."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Met Berichten lees je wat je vrienden stuurden en ben je zo weer weg. Je feed blijft gewoon bereikbaar. Je kunt dit altijd wijzigen in de tab Zerophone."
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Met een pincode kom je in een zwak moment niet bij de instellingen. Laat hem het liefst door iemand anders kiezen. Je kunt dit later ook in de instellingen doen.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A passcode keeps you out of the settings in a weak moment. It works best if someone else chooses it. You can also do this later in the settings."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Met een pincode kom je in een zwak moment niet bij de instellingen. Laat hem het liefst door iemand anders kiezen. Je kunt dit later ook in de instellingen doen."
+          }
+        }
+      },
+      "comment": "Maak het af"
+    },
+    "Moment %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time %lld"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moment %lld"
+          }
+        }
+      },
+      "comment": "Kijkmomenten"
+    },
+    "Moment toevoegen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a time"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moment toevoegen"
+          }
+        }
+      },
+      "comment": "Kijkmomenten"
+    },
+    "Naar Instagram": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to Instagram"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naar Instagram"
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Naar de feed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to the feed"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naar de feed"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Nee, laat dicht": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No, keep it blocked"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nee, laat dicht"
+          }
+        }
+      },
+      "comment": "De vraag na de bedenktijd"
+    },
+    "Niet nodig": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not needed"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet nodig"
+          }
+        }
+      },
+      "comment": "Maak het af"
+    },
+    "Nog dicht. Je kunt kiezen vanaf %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still off. You can decide from %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog dicht. Je kunt kiezen vanaf %@"
+          }
+        }
+      },
+      "comment": "Instellingen"
+    },
+    "Onjuiste pincode. Nog %lld pogingen.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Wrong passcode. %lld attempt left."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Wrong passcode. %lld attempts left."
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Onjuiste pincode. Nog %lld poging."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Onjuiste pincode. Nog %lld pogingen."
+                }
+              }
+            }
+          }
+        }
+      },
+      "comment": "Pincode"
+    },
+    "Op profielen die je niet volgt, komen toch foto's in beeld.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photos are showing on profiles you don't follow."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Op profielen die je niet volgt, komen toch foto's in beeld."
+          }
+        }
+      },
+      "comment": "Waarschuwing van het filter"
+    },
+    "Open Instellingen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Instellingen"
+          }
+        }
+      },
+      "comment": "Kijkmomenten"
+    },
+    "Open tot %@, daarna vanzelf dicht": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open until %@, then off again by itself"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open tot %@, daarna vanzelf dicht"
+          }
+        }
+      },
+      "comment": "Instellingen"
+    },
+    "Open tot ik het zelf dichtzet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open until I close it"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open tot ik het zelf dichtzet"
+          }
+        }
+      },
+      "comment": "De vraag na de bedenktijd"
+    },
+    "Opnieuw": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opnieuw"
+          }
+        }
+      },
+      "comment": "Instagram-tab"
+    },
+    "Opnieuw proberen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opnieuw proberen"
+          }
+        }
+      },
+      "comment": "Instagram-tab"
+    },
+    "Overig (stories, enz.)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other (stories, etc.)"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overig (stories, enz.)"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Pagina": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagina"
+          }
+        }
+      },
+      "comment": "Eerste start - VoiceOver"
+    },
+    "Pagina laden": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading page"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagina laden"
+          }
+        }
+      },
+      "comment": "Instagram-tab - VoiceOver"
+    },
+    "Pincode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passcode"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pincode"
+          }
+        }
+      },
+      "comment": "Pincode"
+    },
+    "Pincode instellen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set a passcode"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pincode instellen"
+          }
+        }
+      },
+      "comment": "Pincode"
+    },
+    "Pincode op de instellingen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passcode for the settings"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pincode op de instellingen"
+          }
+        }
+      },
+      "comment": "Maak het af"
+    },
+    "Pincode vergeten?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forgot passcode?"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pincode vergeten?"
+          }
+        }
+      },
+      "comment": "Pincode"
+    },
+    "Pincode verwijderen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove passcode"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pincode verwijderen"
+          }
+        }
+      },
+      "comment": "Pincode"
+    },
+    "Pincode verwijderen?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the passcode?"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pincode verwijderen?"
+          }
+        }
+      },
+      "comment": "Pincode"
+    },
+    "Pincode voor de instellingen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passcode for the settings"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pincode voor de instellingen"
+          }
+        }
+      },
+      "comment": "Pincode"
+    },
+    "Pincode wijzigen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change passcode"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pincode wijzigen"
+          }
+        }
+      },
+      "comment": "Pincode"
+    },
+    "Posts en stories van wie je volgt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posts and stories from accounts you follow"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posts en stories van wie je volgt"
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Posts in de feed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posts in the feed"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posts in de feed"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "Privacy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Probeer het over een tijdje opnieuw.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again in a while."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probeer het over een tijdje opnieuw."
+          }
+        }
+      },
+      "comment": "Instagram-tab"
+    },
+    "Problemen oplossen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Troubleshooting"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Problemen oplossen"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Profielen van accounts die je niet volgt blijven leeg. Dat is met opzet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profiles of accounts you don't follow stay empty. That is on purpose."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profielen van accounts die je niet volgt blijven leeg. Dat is met opzet."
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Reels": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reels"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reels"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Reels blokkeren": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block Reels"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reels blokkeren"
+          }
+        }
+      },
+      "comment": "Instellingen"
+    },
+    "Reels en Verkennen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reels and Explore"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reels en Verkennen"
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Reels en Verkennen staan uit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reels and Explore are off"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reels en Verkennen staan uit"
+          }
+        }
+      },
+      "comment": "Instagram-tab - balkje"
+    },
+    "Reels lijken op een nieuwe plek te staan, waar Zerophone ze nog niet tegenhoudt.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reels seem to be in a new place where Zerophone doesn't stop them yet."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reels lijken op een nieuwe plek te staan, waar Zerophone ze nog niet tegenhoudt."
+          }
+        }
+      },
+      "comment": "Waarschuwing van het filter"
+    },
+    "Reels op een ander adres": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reels at a different address"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reels op een ander adres"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "Reels staan uit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reels are off"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reels staan uit"
+          }
+        }
+      },
+      "comment": "Instagram-tab - balkje"
+    },
+    "Reset aanvragen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request a reset"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset aanvragen"
+          }
+        }
+      },
+      "comment": "Pincode"
+    },
+    "Sluit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sluit"
+          }
+        }
+      },
+      "comment": "Instellingen"
+    },
+    "Snelheid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speed"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snelheid"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "Staat uit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What is off"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staat uit"
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Start (mediaan): %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start (median): %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start (mediaan): %@"
+          }
+        }
+      },
+      "comment": "Controle die je deelt"
+    },
+    "Statistieken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statistics"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statistieken"
+          }
+        }
+      },
+      "comment": "Instellingen"
+    },
+    "Statistieken wissen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erase statistics"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statistieken wissen"
+          }
+        }
+      },
+      "comment": "Instellingen"
+    },
+    "Stories": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stories"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stories"
+          }
+        }
+      },
+      "comment": "De vraag na de bedenktijd - midden in een zin"
+    },
+    "Stories blokkeren": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block stories"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stories blokkeren"
+          }
+        }
+      },
+      "comment": "Instellingen"
+    },
+    "Stories staan uit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stories are off"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stories staan uit"
+          }
+        }
+      },
+      "comment": "Instagram-tab - balkje"
+    },
+    "Strenger zetten gaat direct. Iets openzetten of je bedenktijd verkorten gaat pas na deze tijd. Net iets strenger gezet? Dan kun je tien minuten lang nog terug.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Making things stricter works immediately. Turning something back on or shortening the waiting period only works after this time. Just made something stricter? You can undo it for ten minutes."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strenger zetten gaat direct. Iets openzetten of je bedenktijd verkorten gaat pas na deze tijd. Net iets strenger gezet? Dan kun je tien minuten lang nog terug."
+          }
+        }
+      },
+      "comment": "Instellingen"
+    },
+    "Taal van Instagram": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instagram's language"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taal van Instagram"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "Te veel pogingen. Probeer het over %lld minuten opnieuw.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Too many attempts. Try again in %lld minute."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Too many attempts. Try again in %lld minutes."
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Te veel pogingen. Probeer het over %lld minuut opnieuw."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Te veel pogingen. Probeer het over %lld minuten opnieuw."
+                }
+              }
+            }
+          }
+        }
+      },
+      "comment": "Pincode"
+    },
+    "Te veel pogingen. Probeer het over %lld seconden opnieuw.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Too many attempts. Try again in %lld second."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Too many attempts. Try again in %lld seconds."
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Te veel pogingen. Probeer het over %lld seconde opnieuw."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Te veel pogingen. Probeer het over %lld seconden opnieuw."
+                }
+              }
+            }
+          }
+        }
+      },
+      "comment": "Pincode"
+    },
+    "Tegengehouden": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopped"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tegengehouden"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Terugzetten kan altijd meteen.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can turn it off again right away at any time."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terugzetten kan altijd meteen."
+          }
+        }
+      },
+      "comment": "Waarschuwing van het filter - na de zin hierboven; \"het\" is Alleen berichten"
+    },
+    "Terugzetten kan tien minuten lang meteen, daarna pas na je bedenktijd van %lld uur.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can turn it off again right away for ten minutes, and after that only after your waiting period of %lld hours."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terugzetten kan tien minuten lang meteen, daarna pas na je bedenktijd van %lld uur."
+          }
+        }
+      },
+      "comment": "Waarschuwing van het filter - na dezelfde zin"
+    },
+    "Tijd in Zerophone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time in Zerophone"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tijd in Zerophone"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Totaal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Totaal"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Uitloggen bij Instagram en alle gegevens van de website wissen?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out of Instagram and erase all website data?"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uitloggen bij Instagram en alle gegevens van de website wissen?"
+          }
+        }
+      },
+      "comment": "Privacy"
+    },
+    "Uitloggen en gegevens wissen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out and erase data"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uitloggen en gegevens wissen"
+          }
+        }
+      },
+      "comment": "Privacy"
+    },
+    "Uitloggen en wissen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out and erase"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uitloggen en wissen"
+          }
+        }
+      },
+      "comment": "Privacy"
+    },
+    "Vandaag": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vandaag"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Vandaag open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open for today"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vandaag open"
+          }
+        }
+      },
+      "comment": "De vraag na de bedenktijd"
+    },
+    "Vandaag tegengehouden": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopped today"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vandaag tegengehouden"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Vaste kijkmomenten": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set times to check"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaste kijkmomenten"
+          }
+        }
+      },
+      "comment": "Kijkmomenten"
+    },
+    "Verberg deze melding": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide this message"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verberg deze melding"
+          }
+        }
+      },
+      "comment": "Waarschuwing van het filter"
+    },
+    "Verberg in de appwisselaar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide in the app switcher"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verberg in de appwisselaar"
+          }
+        }
+      },
+      "comment": "Privacy"
+    },
+    "Vergelijk het met wat Schermtijd voor de Instagram-app liet zien.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare it with what Screen Time showed for the Instagram app."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergelijk het met wat Schermtijd voor de Instagram-app liet zien."
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Verkennen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explore"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verkennen"
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Verkennen blokkeren": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block Explore"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verkennen blokkeren"
+          }
+        }
+      },
+      "comment": "Instellingen"
+    },
+    "Verkennen staat uit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explore is off"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verkennen staat uit"
+          }
+        }
+      },
+      "comment": "Instagram-tab - balkje"
+    },
+    "Verwijder moment %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove time %lld"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwijder moment %lld"
+          }
+        }
+      },
+      "comment": "Kijkmomenten - VoiceOver"
+    },
+    "Verwijderen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwijderen"
+          }
+        }
+      },
+      "comment": "Pincode"
+    },
+    "Verzoek intrekken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Withdraw request"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verzoek intrekken"
+          }
+        }
+      },
+      "comment": "Pincode"
+    },
+    "Voer dezelfde pincode nog een keer in": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the same passcode again"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voer dezelfde pincode nog een keer in"
+          }
+        }
+      },
+      "comment": "Pincode"
+    },
+    "Volg je dit account": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whether you follow an account"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volg je dit account"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "Volgende": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volgende"
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Voor Instagram is Zerophone een nieuw apparaat. Daarom kun je bij het inloggen een code of een melding krijgen. Heb je net zelf ingelogd, bevestig dan dat jij het was. Kreeg je een melding terwijl je niet inlogde, bevestig dan niets en wijzig je wachtwoord.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To Instagram, Zerophone is a new device, so you may get a code or an alert when you sign in. If you just signed in yourself, confirm that it was you. If you get an alert when you weren't signing in, don't confirm anything and change your password."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voor Instagram is Zerophone een nieuw apparaat. Daarom kun je bij het inloggen een code of een melding krijgen. Heb je net zelf ingelogd, bevestig dan dat jij het was. Kreeg je een melding terwijl je niet inlogde, bevestig dan niets en wijzig je wachtwoord."
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Voor het testen. Een hele paginalading kost een paar seconden; een herstart betekent dat iOS Instagram uit het geheugen haalde terwijl Zerophone op de achtergrond stond.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For testing. A full page load takes a few seconds. A restart means that iOS removed Instagram from memory while Zerophone was in the background."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voor het testen. Een hele paginalading kost een paar seconden; een herstart betekent dat iOS Instagram uit het geheugen haalde terwijl Zerophone op de achtergrond stond."
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "Voorgestelde posts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested posts"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voorgestelde posts"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "Voorgestelde posts verbergen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide suggested posts"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voorgestelde posts verbergen"
+          }
+        }
+      },
+      "comment": "Instellingen"
+    },
+    "Voorgestelde posts: de feed stopt als je bij bent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested posts: the feed stops when you're caught up"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voorgestelde posts: de feed stopt als je bij bent"
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Waar wil je beginnen?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where do you want to start?"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waar wil je beginnen?"
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Waarvan wachten op het eerste antwoord": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Of which waiting for the first response"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waarvan wachten op het eerste antwoord"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "Wat blijft waar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What stays where"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wat blijft waar"
+          }
+        }
+      },
+      "comment": "Privacy"
+    },
+    "Welkom bij Zerophone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to Zerophone"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welkom bij Zerophone"
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Wil je %@ nog steeds openzetten?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do you still want to unblock %@?"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wil je %@ nog steeds openzetten?"
+          }
+        }
+      },
+      "comment": "De vraag na de bedenktijd - de namen hieronder vullen dit in"
+    },
+    "Wil je de app houden? Zet dan in Instellingen > Schermtijd een limiet van 1 minuut op Instagram. Laat iemand anders de toegangscode kiezen.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Want to keep the app? Go to Settings > Screen Time and set a 1-minute limit on Instagram. Have someone else choose the passcode."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wil je de app houden? Zet dan in Instellingen > Schermtijd een limiet van 1 minuut op Instagram. Laat iemand anders de toegangscode kiezen."
+          }
+        }
+      },
+      "comment": "Maak het af"
+    },
+    "Wis laatste cijfer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete last digit"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wis laatste cijfer"
+          }
+        }
+      },
+      "comment": "Pincode - VoiceOver"
+    },
+    "Wissen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erase"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wissen"
+          }
+        }
+      },
+      "comment": "Instellingen"
+    },
+    "Wordt %@ op %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes to %1$@ on %2$@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wordt %1$@ op %2$@"
+          }
+        }
+      },
+      "comment": "Instellingen - bijvoorbeeld \"Changes to 24 hours on Jan 5 at 8:00 PM\""
+    },
+    "Zerophone %@ (%@), iOS %lld.%lld, regels %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerophone %1$@ (%2$@), iOS %3$lld.%4$lld, rules %5$lld"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerophone %1$@ (%2$@), iOS %3$lld.%4$lld, regels %5$lld"
+          }
+        }
+      },
+      "comment": "Controle die je deelt"
+    },
+    "Zerophone gebruikt de website van Instagram. Wat de website niet kan, kan Zerophone ook niet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerophone uses Instagram's website. What the website can't do, Zerophone can't do either."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerophone gebruikt de website van Instagram. Wat de website niet kan, kan Zerophone ook niet."
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Zerophone heeft dit zelf gemerkt. Er is niets verstuurd.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerophone noticed this by itself. Nothing was sent."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerophone heeft dit zelf gemerkt. Er is niets verstuurd."
+          }
+        }
+      },
+      "comment": "Waarschuwing van het filter"
+    },
+    "Zerophone heeft dit zelf gemerkt; waarschijnlijk is Instagram veranderd. Er is niets verstuurd. Wil je tot een update niets tegenkomen, zet dan in de instellingen Alleen berichten aan.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerophone noticed this by itself. Instagram has probably changed. Nothing was sent. If you don't want to run into anything until there is an update, turn on Messages only in the settings."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerophone heeft dit zelf gemerkt; waarschijnlijk is Instagram veranderd. Er is niets verstuurd. Wil je tot een update niets tegenkomen, zet dan in de instellingen Alleen berichten aan."
+          }
+        }
+      },
+      "comment": "Waarschuwing van het filter"
+    },
+    "Zerophone heeft geen account, geen server en geen advertenties of trackers. Je instellingen en cijfers blijven op je iPhone. Je wachtwoord typ je op de pagina van Instagram zelf; Zerophone bewaart het niet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerophone has no account of its own, no server, no ads and no trackers. Your settings and numbers stay on your iPhone. You type your password on Instagram's own page and Zerophone does not keep it."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerophone heeft geen account, geen server en geen advertenties of trackers. Je instellingen en cijfers blijven op je iPhone. Je wachtwoord typ je op de pagina van Instagram zelf; Zerophone bewaart het niet."
+          }
+        }
+      },
+      "comment": "Privacy"
+    },
+    "Zerophone herkent de posts in je feed niet goed meer. Er kunnen voorgestelde posts tussen staan.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerophone no longer recognizes the posts in your feed properly. There may be suggested posts among them."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerophone herkent de posts in je feed niet goed meer. Er kunnen voorgestelde posts tussen staan."
+          }
+        }
+      },
+      "comment": "Waarschuwing van het filter"
+    },
+    "Zerophone herkent voorgestelde posts niet goed meer. Je kunt ze in je feed tegenkomen.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerophone no longer recognizes suggested posts properly. You may see them in your feed."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerophone herkent voorgestelde posts niet goed meer. Je kunt ze in je feed tegenkomen."
+          }
+        }
+      },
+      "comment": "Waarschuwing van het filter"
+    },
+    "Zerophone houdt doorswipen in een reel misschien niet meer tegen.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerophone may no longer stop you from swiping on in a reel."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerophone houdt doorswipen in een reel misschien niet meer tegen."
+          }
+        }
+      },
+      "comment": "Waarschuwing van het filter"
+    },
+    "Zerophone is niet gelieerd aan, goedgekeurd door of gesponsord door Instagram of Meta Platforms. Instagram is een merk van de eigenaar. Zerophone toont de openbare website van de dienst; je logt in op hun eigen inlogpagina en Zerophone slaat geen wachtwoorden op en stuurt geen gegevens naar eigen servers.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerophone is not affiliated with, endorsed by or sponsored by Instagram or Meta Platforms. Instagram is a trademark of its owner. Zerophone shows the service's public website. You sign in on their own login page. Zerophone does not store passwords or send data to servers of its own."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerophone is niet gelieerd aan, goedgekeurd door of gesponsord door Instagram of Meta Platforms. Instagram is een merk van de eigenaar. Zerophone toont de openbare website van de dienst; je logt in op hun eigen inlogpagina en Zerophone slaat geen wachtwoorden op en stuurt geen gegevens naar eigen servers."
+          }
+        }
+      },
+      "comment": "Tab Zerophone"
+    },
+    "Zerophone kijkt tijdens het gebruik zelf of het filter nog werkt. Een onderdeel telt pas als je er bent geweest. In de controle staan alleen aantallen, snelheid en versies: geen namen, berichten of foto's.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerophone checks whether the filter still works while you use it. A part only counts once you've been there. The check contains only counts, speed and version numbers: no names, messages or photos."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerophone kijkt tijdens het gebruik zelf of het filter nog werkt. Een onderdeel telt pas als je er bent geweest. In de controle staan alleen aantallen, snelheid en versies: geen namen, berichten of foto's."
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "Zerophone ziet op profielen niet goed meer wie je volgt. Accounts die je niet volgt kunnen open staan.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerophone can no longer tell properly on profiles who you follow. Accounts you don't follow may be visible."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerophone ziet op profielen niet goed meer wie je volgt. Accounts die je niet volgt kunnen open staan."
+          }
+        }
+      },
+      "comment": "Waarschuwing van het filter"
+    },
+    "Zet de echte app vast": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock down the regular app"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zet de echte app vast"
+          }
+        }
+      },
+      "comment": "Maak het af"
+    },
+    "Zoeken en profielen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search and profiles"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoeken en profielen"
+          }
+        }
+      },
+      "comment": "Eerste start"
+    },
+    "Zoeken zonder raster": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search without the photo grid"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoeken zonder raster"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "Zonder deze stap tik je uit gewoonte toch op het Instagram-icoon, en daar staan Reels gewoon aan.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you skip this, you'll tap the Instagram icon out of habit, and Reels are still on there."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zonder deze stap tik je uit gewoonte toch op het Instagram-icoon, en daar staan Reels gewoon aan."
+          }
+        }
+      },
+      "comment": "Maak het af"
+    },
+    "de feed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the feed"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "de feed"
+          }
+        }
+      },
+      "comment": "De vraag na de bedenktijd - midden in een zin"
+    },
+    "door jou uitgezet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "turned off by you"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "door jou uitgezet"
+          }
+        }
+      },
+      "comment": "Waarschuwing van het filter - waarde in de filtercontrole"
+    },
+    "geen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "none"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "geen"
+          }
+        }
+      },
+      "comment": "Controle die je deelt"
+    },
+    "geen pagina geladen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no page loaded"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "geen pagina geladen"
+          }
+        }
+      },
+      "comment": "Controle die je deelt"
+    },
+    "ja": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yes"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ja"
+          }
+        }
+      },
+      "comment": "Controle die je deelt"
+    },
+    "misschien stuk": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "may be broken"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "misschien stuk"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "nee": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nee"
+          }
+        }
+      },
+      "comment": "Controle die je deelt"
+    },
+    "niets": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nothing"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "niets"
+          }
+        }
+      },
+      "comment": "Controle die je deelt"
+    },
+    "nog niet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not yet"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nog niet"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "nog niet gecontroleerd": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not checked yet"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nog niet gecontroleerd"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "nog niet gemeten": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not measured yet"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nog niet gemeten"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "nog niet geprobeerd": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not tried yet"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nog niet geprobeerd"
+          }
+        }
+      },
+      "comment": "Controle die je deelt"
+    },
+    "sprong zonder herladen: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "jump without reloading: %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sprong zonder herladen: %@"
+          }
+        }
+      },
+      "comment": "Controle die je deelt"
+    },
+    "voorgestelde posts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "suggested posts"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "voorgestelde posts"
+          }
+        }
+      },
+      "comment": "De vraag na de bedenktijd - midden in een zin"
+    },
+    "werkt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "works"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "werkt"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    },
+    "werkt niet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "doesn't work"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "werkt niet"
+          }
+        }
+      },
+      "comment": "Problemen oplossen"
+    }
+  },
+  "version": "1.0"
+}

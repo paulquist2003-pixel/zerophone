@@ -129,7 +129,7 @@ struct SettingsView: View {
 
 extension SettingsView {
     static func delayLabel(_ hours: Int) -> String {
-        hours == 0 ? "Geen" : "\(hours) uur"
+        hours == 0 ? String(localized: "Geen") : String(localized: "\(hours) uur")
     }
 
     static func delayStatus(_ hours: Int, _ date: Date) -> String {
@@ -139,8 +139,8 @@ extension SettingsView {
 
 /// Kleine tekstknop met een raakvlak van 44 punten hoog, zoals Apple aanraadt.
 private struct SmallAction: View {
-    let title: String
-    init(_ title: String) { self.title = title }
+    let title: LocalizedStringKey
+    init(_ title: LocalizedStringKey) { self.title = title }
 
     var body: some View {
         Text(title)

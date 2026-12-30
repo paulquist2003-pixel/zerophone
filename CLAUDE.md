@@ -29,6 +29,16 @@ Communiceer in het Nederlands, direct en zonder em-dashes.
 - Selectors en knopteksten zijn pas zeker na controle op de echte site (Safari Web Inspector,
   `window.__SV_state()`, `window.__SV_classify(pad)`). Noem ongecontroleerde aannames als zodanig.
 
+## Teksten (Nederlands en Engels)
+- De Nederlandse tekst in de code is de sleutel in `Zerophone/Localizable.xcstrings`; daar staan beide
+  talen in. Nieuwe of gewijzigde tekst: ook de catalogus aanpassen, daarna `python3 tests/teksten.py`.
+- Een letterlijke tekst in `Text`, `Button`, `Label` enz. zoekt SwiftUI zelf op. Overal waar een
+  `String` nodig is, en bij `voorwaarde ? "a" : "b"`: `String(localized: "...")`.
+- Hele zinnen, niets aan elkaar plakken. Enkelvoud en meervoud staan in de catalogus. Getallen, datums
+  en tijden met `formatted()`, zonder vaste taal.
+- `rules.json` blijft Nederlands; `PlatformRules.applying` vertaalt de teksten voor op de pagina.
+- UI-tests starten met `-AppleLanguages (nl)`; `EnglishUITests` loopt langs de schermen in het Engels.
+
 ## Bouwen en uploaden
 - `App-tests` draait bij elke push die de app raakt, op een iPhone-simulator. Eerst groen en de
   schermafdrukken bekeken, dan pas TestFlight.

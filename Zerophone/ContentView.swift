@@ -39,7 +39,7 @@ struct ContentView: View {
         }
         .onChange(of: settings.revision) { _, _ in
             instagram.settingsChanged(byClock: settings.lastChangeByClock)
-            if settings.lastChangeByClock { instagram.showBanner("De tijd is om. Het staat weer dicht.") }
+            if settings.lastChangeByClock { instagram.showBanner(String(localized: "De tijd is om. Het staat weer dicht.")) }
         }
         // Loopt een bedenktijd of tijdelijke opening af terwijl de app open staat, dan geldt dat meteen.
         .task(id: settings.state) {

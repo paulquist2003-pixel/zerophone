@@ -171,9 +171,9 @@ final class WebViewTests: XCTestCase {
         XCTAssertFalse(store.handleRefusal(answer("www.instagram.com", 200)))
         XCTAssertNil(store.loadProblem)
         XCTAssertTrue(store.handleRefusal(answer("www.instagram.com", 429)))
-        XCTAssertEqual(store.loadProblem?.title, "Instagram geeft geen antwoord")
+        XCTAssertEqual(store.loadProblem?.title, String(localized: "\("Instagram") geeft geen antwoord"))
         XCTAssertTrue(store.handleRefusal(answer("m.facebook.com", 503)))
-        XCTAssertEqual(store.loadProblem?.title, "Facebook geeft geen antwoord")
+        XCTAssertEqual(store.loadProblem?.title, String(localized: "\("Facebook") geeft geen antwoord"))
     }
 
     /// Een link in een bericht loopt via l.instagram.com/?u=...; dat pad is "/", net als de feed.

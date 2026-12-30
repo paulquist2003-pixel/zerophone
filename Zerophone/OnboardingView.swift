@@ -2,8 +2,18 @@ import SwiftUI
 
 /// Teksten die zowel de eerste start als de tab Zerophone gebruiken.
 enum ZerophoneTexts {
-    static let keeps = ["Je chats en DM's", "Posts en stories van wie je volgt", "Zoeken en profielen", "Een video die een vriend je stuurt"]
-    static let removes = ["Reels en Verkennen", "Voorgestelde posts: de feed stopt als je bij bent", "Doorswipen na een gedeelde video", "Automatisch afspelen"]
+    static let keeps = [
+        String(localized: "Je chats en DM's"),
+        String(localized: "Posts en stories van wie je volgt"),
+        String(localized: "Zoeken en profielen"),
+        String(localized: "Een video die een vriend je stuurt")
+    ]
+    static let removes = [
+        String(localized: "Reels en Verkennen"),
+        String(localized: "Voorgestelde posts: de feed stopt als je bij bent"),
+        String(localized: "Doorswipen na een gedeelde video"),
+        String(localized: "Automatisch afspelen")
+    ]
 
     struct HonestItem: Hashable {
         let icon: String
@@ -11,25 +21,25 @@ enum ZerophoneTexts {
     }
 
     static let honest: [HonestItem] = [
-        HonestItem(icon: "bell.slash", text: "Je krijgt geen meldingen van nieuwe berichten. Je kunt wel een herinnering op vaste tijden zetten."),
-        HonestItem(icon: "person.crop.circle.badge.questionmark", text: "Profielen van accounts die je niet volgt blijven leeg. Dat is met opzet."),
-        HonestItem(icon: "hourglass", text: "Iets openzetten kan pas na een bedenktijd, standaard 48 uur. Strenger zetten gaat direct."),
-        HonestItem(icon: "globe", text: "Zerophone gebruikt de website van Instagram. Wat de website niet kan, kan Zerophone ook niet.")
+        HonestItem(icon: "bell.slash", text: String(localized: "Je krijgt geen meldingen van nieuwe berichten. Je kunt wel een herinnering op vaste tijden zetten.")),
+        HonestItem(icon: "person.crop.circle.badge.questionmark", text: String(localized: "Profielen van accounts die je niet volgt blijven leeg. Dat is met opzet.")),
+        HonestItem(icon: "hourglass", text: String(localized: "Iets openzetten kan pas na een bedenktijd, standaard 48 uur. Strenger zetten gaat direct.")),
+        HonestItem(icon: "globe", text: String(localized: "Zerophone gebruikt de website van Instagram. Wat de website niet kan, kan Zerophone ook niet."))
     ]
 
-    static let loginTitle = "Instagram kan vragen of jij dit bent"
-    static let loginHelp = "Voor Instagram is Zerophone een nieuw apparaat. Daarom kun je bij het inloggen een code of een melding krijgen. Heb je net zelf ingelogd, bevestig dan dat jij het was. Kreeg je een melding terwijl je niet inlogde, bevestig dan niets en wijzig je wachtwoord."
+    static let loginTitle = String(localized: "Instagram kan vragen of jij dit bent")
+    static let loginHelp = String(localized: "Voor Instagram is Zerophone een nieuw apparaat. Daarom kun je bij het inloggen een code of een melding krijgen. Heb je net zelf ingelogd, bevestig dan dat jij het was. Kreeg je een melding terwijl je niet inlogde, bevestig dan niets en wijzig je wachtwoord.")
 
     /// Verwijderen staat voorop: volgens Apple geldt een tijdslimiet ook voor de website van een app,
     /// en die gebruikt Zerophone. Op een iPhone nog niet getest.
     static let screenTimeSteps = [
-        "Log eerst hier in Zerophone in.",
-        "Houd het Instagram-icoon ingedrukt en verwijder de app. Je account en je berichten blijven bestaan. Concepten die je in de app had bewaard, gaan weg.",
-        "Wil je de app houden? Zet dan in Instellingen > Schermtijd een limiet van 1 minuut op Instagram. Laat iemand anders de toegangscode kiezen.",
-        "Blijft Instagram met die limiet ook in Zerophone dicht, haal hem dan weg."
+        String(localized: "Log eerst hier in Zerophone in."),
+        String(localized: "Houd het Instagram-icoon ingedrukt en verwijder de app. Je account en je berichten blijven bestaan. Concepten die je in de app had bewaard, gaan weg."),
+        String(localized: "Wil je de app houden? Zet dan in Instellingen > Schermtijd een limiet van 1 minuut op Instagram. Laat iemand anders de toegangscode kiezen."),
+        String(localized: "Blijft Instagram met die limiet ook in Zerophone dicht, haal hem dan weg.")
     ]
 
-    static let disclaimer = "Zerophone is niet gelieerd aan, goedgekeurd door of gesponsord door Instagram of Meta Platforms. Instagram is een merk van de eigenaar. Zerophone toont de openbare website van de dienst; je logt in op hun eigen inlogpagina en Zerophone slaat geen wachtwoorden op en stuurt geen gegevens naar eigen servers."
+    static let disclaimer = String(localized: "Zerophone is niet gelieerd aan, goedgekeurd door of gesponsord door Instagram of Meta Platforms. Instagram is een merk van de eigenaar. Zerophone toont de openbare website van de dienst; je logt in op hun eigen inlogpagina en Zerophone slaat geen wachtwoorden op en stuurt geen gegevens naar eigen servers.")
 }
 
 /// Eerste start: drie korte pagina's. Wat ook later kan (Schermtijd, pincode) staat in de tab
@@ -82,7 +92,7 @@ struct OnboardingView: View {
             Button {
                 if page < lastPage { go(to: page + 1) } else { onDone() }
             } label: {
-                Text(page < lastPage ? "Volgende" : "Naar Instagram")
+                Text(page < lastPage ? String(localized: "Volgende") : String(localized: "Naar Instagram"))
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
@@ -100,7 +110,7 @@ struct OnboardingView: View {
 
 /// Titel van een pagina: een kop voor VoiceOver, en de plek waar hij op een nieuwe pagina begint.
 private struct PageTitle: View {
-    let text: String
+    let text: LocalizedStringKey
     let page: Int
     let focus: AccessibilityFocusState<Int?>.Binding
 
@@ -215,7 +225,7 @@ private struct StartChoices: View {
         }
     }
 
-    private func choice(_ title: String, messages: Bool) -> some View {
+    private func choice(_ title: LocalizedStringKey, messages: Bool) -> some View {
         let selected = settings.startInMessages == messages
         return Button { settings.setStartInMessages(messages) } label: {
             HStack(spacing: 12) {
@@ -311,7 +321,7 @@ struct ScreenTimeSteps: View {
 }
 
 struct ListBlock: View {
-    let title: String
+    let title: LocalizedStringKey
     let items: [String]
     let icon: String
     let tint: Color

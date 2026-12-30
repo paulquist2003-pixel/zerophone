@@ -8,7 +8,7 @@ import WebKit
 /// - een losse gedeelde video mag, doorswipen naar de volgende niet
 @MainActor
 final class WebViewStore: NSObject, ObservableObject {
-    static let swipeBlockedText = "Eén video bekijken mag, doorswipen niet"
+    static let swipeBlockedText = String(localized: "Eén video bekijken mag, doorswipen niet")
 
     /// De enige webview van de app. Wordt gemaakt zodra het venster er staat en begint dan
     /// meteen te laden (zie ZerophoneApp). Nooit eerder aanroepen: een webview van vóór het
@@ -385,7 +385,7 @@ final class WebViewStore: NSObject, ObservableObject {
         // Binnen een beperkte host (facebook.com) doorgeklikt naar iets anders dan inloggen.
         if currentRules?.isAllowedPath(host: url.host, path: url.path) == false {
             webView.load(URLRequest(url: startURL))
-            showBanner("Deze pagina opent niet in Zerophone")
+            showBanner(String(localized: "Deze pagina opent niet in Zerophone"))
             return
         }
         if platform.isOtherHost(url.host) { return }
@@ -518,7 +518,7 @@ final class WebViewStore: NSObject, ObservableObject {
 
     private func recordHealth(_ area: HealthArea, _ result: HealthResult) {
         guard HealthStore.shared.record(area, result) else { return }
-        showBanner("Het filter mist misschien iets. Kijk in de tab Zerophone.")
+        showBanner(String(localized: "Het filter mist misschien iets. Kijk in de tab Zerophone."))
     }
 
     /// Loopt filter.js vast voordat het klaar is met opstarten, dan kan het dat zelf niet melden.
@@ -544,13 +544,14 @@ final class WebViewStore: NSObject, ObservableObject {
         let value = try? await webView.callAsyncJavaScript(js, arguments: [:], in: nil, contentWorld: Self.filterWorld)
         guard let text = value as? String, let data = text.data(using: .utf8),
               let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            return "geen pagina geladen"
+            return String(localized: "geen pagina geladen")
         }
-        let visit = lastVisitInPlace.map { $0 ? "ja" : "nee" } ?? "nog niet geprobeerd"
-        return "sprong zonder herladen: \(visit)\n" + dict.sorted { $0.key < $1.key }
+        let yesNo = { (value: Bool) in value ? String(localized: "ja") : String(localized: "nee") }
+        let visit = lastVisitInPlace.map(yesNo) ?? String(localized: "nog niet geprobeerd")
+        return String(localized: "sprong zonder herladen: \(visit)") + "\n" + dict.sorted { $0.key < $1.key }
             .map { key, value in
                 if let number = value as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() {
-                    return "\(key): \(number.boolValue ? "ja" : "nee")"
+                    return "\(key): \(yesNo(number.boolValue))"
                 }
                 return "\(key): \(value)"
             }
@@ -706,19 +707,19 @@ enum LoadProblem {
 
     var title: String {
         switch self {
-        case .offline: return "Geen verbinding"
-        case .screenTime: return "Geblokkeerd door Schermtijd"
-        case .refused(let site): return "\(site) geeft geen antwoord"
-        case .other: return "Instagram laadt niet"
+        case .offline: return String(localized: "Geen verbinding")
+        case .screenTime: return String(localized: "Geblokkeerd door Schermtijd")
+        case .refused(let site): return String(localized: "\(site) geeft geen antwoord")
+        case .other: return String(localized: "Instagram laadt niet")
         }
     }
 
     var text: String {
         switch self {
-        case .offline: return "Controleer je internet en probeer het opnieuw."
-        case .screenTime: return "Een limiet op Instagram in Schermtijd kan ook de website blokkeren, en die gebruikt Zerophone. Haal de limiet weg. Je kunt ook de Instagram-app verwijderen, dan is de limiet niet nodig."
-        case .refused(let site): return "\(site) heeft een storing of laat je verbinding even niet toe. Wacht een paar minuten. Gebruik je een VPN, zet die dan uit."
-        case .other: return "Probeer het over een tijdje opnieuw."
+        case .offline: return String(localized: "Controleer je internet en probeer het opnieuw.")
+        case .screenTime: return String(localized: "Een limiet op Instagram in Schermtijd kan ook de website blokkeren, en die gebruikt Zerophone. Haal de limiet weg. Je kunt ook de Instagram-app verwijderen, dan is de limiet niet nodig.")
+        case .refused(let site): return String(localized: "\(site) heeft een storing of laat je verbinding even niet toe. Wacht een paar minuten. Gebruik je een VPN, zet die dan uit.")
+        case .other: return String(localized: "Probeer het over een tijdje opnieuw.")
         }
     }
 
@@ -804,7 +805,7 @@ extension WebViewStore: WKNavigationDelegate {
             } else if tappedRecently {
                 // Alleen bij een tik: anders voelt de knop kapot. Pogingen van de pagina zelf blijven
                 // stil. De tik blijft geldig: vaak volgt meteen de gewone weblink.
-                showBanner("De \(platform.displayName)-app openen staat uit")
+                showBanner(String(localized: "De \(platform.displayName)-app openen staat uit"))
             }
             return .cancel
         }

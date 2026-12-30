@@ -20,22 +20,22 @@ enum FilterSection: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .blockReels: return "Reels blokkeren"
-        case .blockExplore: return "Verkennen blokkeren"
-        case .blockSuggested: return "Voorgestelde posts verbergen"
-        case .blockStories: return "Stories blokkeren"
-        case .messagesOnly: return "Alleen berichten"
+        case .blockReels: return String(localized: "Reels blokkeren")
+        case .blockExplore: return String(localized: "Verkennen blokkeren")
+        case .blockSuggested: return String(localized: "Voorgestelde posts verbergen")
+        case .blockStories: return String(localized: "Stories blokkeren")
+        case .messagesOnly: return String(localized: "Alleen berichten")
         }
     }
 
     /// Wat er opengaat als je de schakelaar uitzet; voor "Wil je ... nog steeds openzetten?".
     var openName: String {
         switch self {
-        case .blockReels: return "Reels"
-        case .blockExplore: return "Verkennen"
-        case .blockSuggested: return "voorgestelde posts"
-        case .blockStories: return "Stories"
-        case .messagesOnly: return "de feed"
+        case .blockReels: return String(localized: "Reels")
+        case .blockExplore: return String(localized: "Verkennen")
+        case .blockSuggested: return String(localized: "voorgestelde posts")
+        case .blockStories: return String(localized: "Stories")
+        case .messagesOnly: return String(localized: "de feed")
         }
     }
 }

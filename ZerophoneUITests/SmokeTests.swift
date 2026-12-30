@@ -5,9 +5,12 @@ import XCTest
 final class SmokeTests: XCTestCase {
     override func setUp() { continueAfterFailure = true }
 
+    /// De simulator staat in het Engels; deze tests zoeken op de Nederlandse teksten.
+    static let dutch = ["-AppleLanguages", "(nl)", "-AppleLocale", "nl_NL"]
+
     private func launch(onboarded: Bool) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-zerophone.onboardingDone", onboarded ? "YES" : "NO"]
+        app.launchArguments = ["-zerophone.onboardingDone", onboarded ? "YES" : "NO"] + Self.dutch
         app.launch()
         return app
     }
@@ -39,7 +42,7 @@ final class SmokeTests: XCTestCase {
     func testGroteLetters() {
         let app = XCUIApplication()
         app.launchArguments = ["-zerophone.onboardingDone", "NO",
-                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"] + Self.dutch
         app.launch()
         XCTAssertTrue(app.buttons["Volgende"].waitForExistence(timeout: 20))
         shot("11-groot-eerste-start")
@@ -160,7 +163,7 @@ final class SmokeTests: XCTestCase {
     /// De melding van de zelfcontrole (alleen in Debug op te roepen met dit startargument).
     func testMeldingFilterStuk() {
         let app = XCUIApplication()
-        app.launchArguments = ["-zerophone.onboardingDone", "YES", "-zerophone.testHealth", "YES"]
+        app.launchArguments = ["-zerophone.onboardingDone", "YES", "-zerophone.testHealth", "YES"] + Self.dutch
         app.launch()
         let tab = app.tabBars.buttons["Zerophone"]
         XCTAssertTrue(tab.waitForExistence(timeout: 20))
@@ -179,7 +182,7 @@ final class SmokeTests: XCTestCase {
     /// De vraag na de bedenktijd (alleen in Debug op te roepen met dit startargument).
     func testVraagNaDeBedenktijd() {
         let app = XCUIApplication()
-        app.launchArguments = ["-zerophone.onboardingDone", "YES", "-zerophone.testQuestion", "YES"]
+        app.launchArguments = ["-zerophone.onboardingDone", "YES", "-zerophone.testQuestion", "YES"] + Self.dutch
         app.launch()
         let no = app.buttons["Nee, laat dicht"]
         XCTAssertTrue(no.waitForExistence(timeout: 30))

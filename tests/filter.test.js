@@ -725,7 +725,7 @@ async function testRulesContract() {
   const vgKeys = ['pagePatterns', 'overlayPathPrefixes', 'exemptPathPrefixes'];
   const fgRequired = ['pathPatterns', 'exemptPathPrefixes', 'followTexts', 'followedTexts', 'hidePostLinks', 'hideAlways', 'message'];
   const fgOptional = ['selfSelector'];
-  check('versie is 9', RULES.version === 9, RULES.version);
+  check('versie is 10', RULES.version === 10, RULES.version);
   for (const [name, p] of Object.entries(RULES.platforms)) {
     const missing = platformRequired.filter((k) => !(k in p));
     check(`${name}: alle verplichte sleutels aanwezig`, missing.length === 0, missing);
@@ -776,7 +776,7 @@ async function testFeedFilter() {
     `<article id="${id}"><header><a href="/x/">x</a>${label ? `<span>${label}</span>` : ''}${btn ? `<div role="button">${btn}</div>` : ''}</header><div>${body}</div></article>`;
   const env = makeEnv({
     url: 'https://www.instagram.com/',
-    html: '<main id="feed">' + post('own', null, null) + post('rec', 'Aanbevolen voor jou', 'Volgen') + post('nolabel', null, 'Volgen') + post('en', null, 'Follow') + '</main>',
+    html: '<main id="feed">' + post('own', null, null) + post('rec', 'Aanbevolen voor jou', 'Volgen') + post('nolabel', null, 'Volgen') + post('en', null, 'Follow') + post('terug', null, 'Terugvolgen') + post('back', null, 'Follow back') + post('back2', null, 'Follow Back') + '</main>',
   });
   const { d } = env;
   await sleep(250);

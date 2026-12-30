@@ -31,8 +31,8 @@ struct FeedFilter: Codable, Hashable {
     /// Zoveel verborgen posts achter elkaar onderaan de feed betekent: de posts van gevolgde
     /// accounts zijn op. De feed stopt dan met een eindkaart. Ontbreekt dit, dan stopt hij niet.
     let endAfterHidden: Int?
-    /// Tekst op de eindkaart.
-    let endText: String?
+    /// Tekst op de eindkaart, in het Nederlands; `applying` vertaalt hem.
+    var endText: String?
 }
 
 /// Volgpoort (filter.js): op profielen en posts van accounts die je niet volgt
@@ -49,8 +49,8 @@ struct FollowGate: Codable, Hashable {
     let selfSelector: String?
     let hidePostLinks: [String]
     let hideAlways: [String]
-    /// Uitleg die op de pagina blijft staan bij een account dat je niet volgt.
-    let message: String
+    /// Uitleg die op de pagina blijft staan bij een account dat je niet volgt; `applying` vertaalt hem.
+    var message: String
 }
 
 /// Zoeken zonder herladen (filter.js): tikt de gebruiker op Verkennen, dan wisselt de site zelf van
@@ -151,6 +151,10 @@ struct PlatformRules: Codable {
 }
 
 extension PlatformRules {
+    private static func translated(_ text: String) -> String {
+        Bundle.main.localizedString(forKey: text, value: text, table: nil)
+    }
+
     /// Past de instellingen van de gebruiker toe op de meegeleverde regels (alleen Instagram).
     /// Strenger zetten haalt niets weg; een onderdeel toestaan haalt de bijbehorende regels weg.
     func applying(_ s: SectionSettings) -> PlatformRules {
@@ -161,6 +165,10 @@ extension PlatformRules {
         var feed = feedFilter
         var guardConfig = videoGuard
         var single = singleViewPathPattern
+        // De Nederlandse tekst uit de regels is de sleutel in de catalogus.
+        feed?.endText = feedFilter?.endText.map(Self.translated)
+        var gate = followGate
+        gate?.message = followGate.map { Self.translated($0.message) } ?? ""
 
         if !s.blockReels {
             blocked.removeAll { $0 == "/reels/" }
@@ -195,7 +203,7 @@ extension PlatformRules {
                              textRules: texts,
                              feedFilter: feed,
                              videoGuard: guardConfig,
-                             followGate: followGate,
+                             followGate: gate,
                              searchInPlace: s.blockExplore ? searchInPlace : nil,
                              health: health)
     }

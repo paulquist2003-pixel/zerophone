@@ -4,8 +4,9 @@ options:
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
-  # Nederlandse app: zo toont iOS ook zijn eigen knoppen (zoals Plak) in het Nederlands.
-  developmentLanguage: nl
+  # Nederlands en Engels staan in Zerophone/*.xcstrings. Staat de iPhone in een andere taal, dan valt
+  # iOS terug op deze taal. De Nederlandse tekst is de sleutel in de code.
+  developmentLanguage: en
 settings:
   base:
     SWIFT_VERSION: "5.0"
