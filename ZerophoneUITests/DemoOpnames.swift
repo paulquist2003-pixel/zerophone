@@ -8,7 +8,8 @@ final class DemoOpnames: XCTestCase {
                                "-AppleLanguages", "(nl)", "-AppleLocale", "nl_NL"] + extra
         app.launch()
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 60))
-        sleep(5)
+        _ = app.webViews.descendants(matching: .staticText).firstMatch.waitForExistence(timeout: 30)
+        sleep(4)
         return app
     }
 
@@ -123,7 +124,9 @@ final class DemoOpnames: XCTestCase {
     /// Het vergrootglas: geen muur van video's, wel iemand opzoeken.
     func testVergrootglas() {
         let app = launch("/")
-        app.webViews.links["Verkennen"].firstMatch.tap()
+        let explore = app.webViews.links["Verkennen"].firstMatch
+        if !explore.waitForExistence(timeout: 25) { NSLog("BOOM %@", app.webViews.firstMatch.debugDescription) }
+        explore.tap()
         let field = app.webViews.textFields["Zoeken"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         sleep(4)

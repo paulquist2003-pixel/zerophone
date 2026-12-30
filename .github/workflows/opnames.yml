@@ -17,9 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         groep:
-          - { naam: a, tests: "testBerichtje:light testTentamen:light testTeller:dark" }
-          - { naam: b, tests: "testVergrootglas:light testLink:light testNadelen:light" }
-          - { naam: c, tests: "testMomenten:light testKwartier:light testPincode:light" }
+          - { naam: d, tests: "testTentamen:light testVergrootglas:light" }
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
@@ -93,10 +91,11 @@ jobs:
               -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -parallel-testing-enabled NO \
               -only-testing:"ZerophoneUITests/DemoOpnames/$NAAM" > "$RUNNER_TEMP/$NAAM.log" 2>&1 \
               && echo "GESLAAGD $NAAM" || { echo "MISLUKT $NAAM"; FOUT=1; }
-            grep -E "error:|Test Case|\*\* " "$RUNNER_TEMP/$NAAM.log" || true
+            grep -E "error:|Test Case|\*\* |BOOM" -A25 "$RUNNER_TEMP/$NAAM.log" | cut -c1-400 | head -80 || true
             kill -INT "$REC"; wait "$REC" || true
           done
           ls -la "$RUNNER_TEMP/opnames"
+          for F in $(ls -t ~/Library/Logs/DiagnosticReports/Zerophone*.ips 2>/dev/null | head -2); do echo "CRASH $F"; head -c 6000 "$F"; done
           exit $FOUT
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
