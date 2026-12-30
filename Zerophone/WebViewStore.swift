@@ -541,6 +541,10 @@ final class WebViewStore: NSObject, ObservableObject {
     /// dat ook aan `a.click()` vanuit een script.
     private func openAfterTap(_ url: URL) {
         guard useTap() else { return }
+        if platform.isOwnAppStorePage(url) {
+            showBanner("De \(platform.displayName)-app openen staat uit")
+            return
+        }
         openOutside(url)
     }
 
@@ -779,9 +783,9 @@ extension WebViewStore: WKNavigationDelegate {
         guard scheme == "https" || scheme == "http" else {
             if ["mailto", "tel", "sms"].contains(scheme) {
                 openAfterTap(url)
-            } else if tappedRecently {
+            } else if useTap() {
                 // Alleen bij een tik: anders voelt de knop kapot. Pogingen van de pagina zelf blijven
-                // stil. De tik blijft geldig: vaak volgt meteen de gewone weblink.
+                // stil. De tik is hiermee op: de vervolgpoging van "Open Instagram" is de App Store.
                 showBanner("De \(platform.displayName)-app openen staat uit")
             }
             return .cancel

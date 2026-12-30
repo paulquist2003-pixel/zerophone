@@ -256,6 +256,22 @@ final class WebViewTests: XCTestCase {
         XCTAssertEqual(opened.map(\.path), ["/een"])
     }
 
+    /// "Open Instagram" probeert eerst de app en daarna de App Store: allebei niet vanuit Zerophone.
+    func testOpenInstagramGaatNietNaarDeEchteApp() async {
+        load("/", feed)
+        await wait("klaar") { self.store.isReady }
+        store.noteTap()
+        _ = await js("location.href = 'instagram://app'; return 1")
+        await wait("melding") { self.store.bannerText != nil }
+        _ = await js("location.href = 'https://example.com/winkel'; return 1")
+        try? await Task.sleep(nanoseconds: 1_500_000_000)
+        store.noteTap()
+        _ = await js("location.href = 'https://apps.apple.com/app/instagram/id389801252'; return 1")
+        try? await Task.sleep(nanoseconds: 1_500_000_000)
+        XCTAssertEqual(opened, [])
+        XCTAssertFalse(Platform.instagram.isOwnAppStorePage(URL(string: "https://apps.apple.com/app/iets/id1")!))
+    }
+
     /// Een nieuw venster met een zelfgemaakte pagina zou een nagemaakt inlogscherm kunnen zijn.
     func testNieuwVensterMetDataPaginaOpentNiet() async {
         load("/", feed)
