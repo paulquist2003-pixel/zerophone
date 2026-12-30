@@ -1,0 +1,94 @@
+# CONCEPT: test Zerophone als Safari-extensie (project-safari.yml) op een simulator.
+# Eén Mac, alleen op deze branch. Ondertekent niets en uploadt niets.
+name: Safari-tests
+
+on:
+  push:
+    branches: [concept/safari-extensie]
+    paths: ["SafariExtensie/**", "project-safari.yml", ".github/workflows/safaritest.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: safaritest
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Extensie klaarzetten en project genereren
+        run: |
+          python3 SafariExtensie/bouw.py
+          .github/scripts/xcodegen.sh
+          "$RUNNER_TEMP"/xcodegen-*/xcodegen/bin/xcodegen generate --spec project-safari.yml
+
+      - name: Bouwen voor iPhone (zonder ondertekening)
+        run: |
+          set -o pipefail
+          xcodebuild -project ZerophoneSafari.xcodeproj -scheme ZerophoneSafari -sdk iphoneos \
+            -derivedDataPath "$RUNNER_TEMP/iphone" CODE_SIGNING_ALLOWED=NO build 2>&1 \
+            | grep --line-buffered -E "error:|warning: |\*\* "
+          ls -la "$RUNNER_TEMP"/iphone/Build/Products/*/ZerophoneSafari.app/PlugIns/ZerophoneExtensie.appex
+
+      - name: Simulator kiezen
+        run: |
+          xcodebuild -version
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          best = None
+          for runtime, devices in json.load(sys.stdin)["devices"].items():
+              m = re.search(r"iOS-(\d+)-(\d+)", runtime)
+              if not m: continue
+              for d in devices:
+                  if re.match(r"iPhone \d", d["name"]):
+                      key = (int(m[1]), int(m[2]))
+                      if best is None or key > best[0]: best = (key, d["udid"], d["name"])
+          print(best[1]); print("Gekozen:", best[2], "iOS", best[0], file=sys.stderr)')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+
+      - name: Compileren
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project ZerophoneSafari.xcodeproj -scheme ZerophoneSafari \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" 2>&1 \
+            | grep --line-buffered -E "error:|\*\* "
+
+      - name: Simulator helemaal opstarten
+        timeout-minutes: 15
+        run: |
+          xcrun simctl bootstatus "$UDID" -b
+          CORES=$(sysctl -n hw.ncpu)
+          for _ in $(seq 24); do
+            LOAD=$(sysctl -n vm.loadavg | awk '{print int($2)}')
+            [ "$LOAD" -lt "$CORES" ] && break
+            sleep 10
+          done
+
+      - name: Tests
+        timeout-minutes: 25
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project ZerophoneSafari.xcodeproj -scheme ZerophoneSafari \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
+            -resultBundlePath "$RUNNER_TEMP/uit.xcresult" -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
+            -maximum-test-execution-time-allowance 900 2>&1 \
+            | grep --line-buffered -E "error:|Test Case|Executed|PROEF|failed|\*\* "
+
+      - name: Schermafdrukken en schermopbouw in het log
+        if: always()
+        run: |
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/uit.xcresult" \
+            --output-path "$RUNNER_TEMP/schermen" || true
+          for f in "$RUNNER_TEMP"/schermen/*.txt; do
+            [ -f "$f" ] || continue
+            echo "BOOM $f"
+            grep -E "Switch|Cell|StaticText|Button|TextField|NavigationBar" "$f" | cut -c1-220 | head -70
+          done
+          python3 .github/scripts/testverslag.py "$RUNNER_TEMP/schermen"

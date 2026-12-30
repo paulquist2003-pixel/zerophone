@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Zerophone",
+  "description": "Instagram in Safari zonder Reels, Verkennen en voorgestelde posts.",
+  "version": "0.1.0",
+  "icons": { "128": "icoon-128.png", "512": "icoon-512.png" },
+  "permissions": ["storage", "nativeMessaging"],
+  "host_permissions": ["https://www.instagram.com/*", "https://instagram.com/*"],
+  "background": { "scripts": ["achtergrond.js"], "service_worker": "achtergrond.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.instagram.com/*", "https://instagram.com/*"],
+      "js": ["regels.js", "filter-los.js", "start.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "action": { "default_title": "Zerophone", "default_popup": "venster.html", "default_icon": "icoon-128.png" }
+}

@@ -1,0 +1,109 @@
+# CONCEPT: Zerophone als Safari-extensie. Een losse proefapp, los van project.yml: de gewone app en
+# TestFlight merken hier niets van. Uitleg: docs/safari-extensie.md.
+#   python3 SafariExtensie/bouw.py && xcodegen generate --spec project-safari.yml
+name: ZerophoneSafari
+options:
+  bundleIdPrefix: nl.paulquist
+  deploymentTarget:
+    iOS: "18.4"
+  createIntermediateGroups: true
+  developmentLanguage: nl
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    CODE_SIGN_STYLE: Automatic
+targets:
+  ZerophoneSafari:
+    type: application
+    platform: iOS
+    sources:
+      - SafariExtensie/App
+      - SafariExtensie/Gedeeld
+      - Zerophone/Settings.swift
+      - Zerophone/SettingsView.swift
+      - Zerophone/PinViews.swift
+      - Zerophone/FilterRules.swift
+      - Zerophone/Platform.swift
+      - Zerophone/Stats.swift
+      - Zerophone/Assets.xcassets
+      - path: Zerophone/Resources/rules.json
+        buildPhase: resources
+      - path: Zerophone/Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    dependencies:
+      - target: ZerophoneExtensie
+    entitlements:
+      path: SafariExtensie/gemaakt-rechten/App.entitlements
+      properties: &rechten
+        # Gedeelde sleutelhanger: de extensie leest de instellingen, bedenktijd en pincode van de app.
+        keychain-access-groups: ["$(AppIdentifierPrefix)nl.paulquist.zerophone.safariproef"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nl.paulquist.zerophone.safariproef
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Zerophone Safari
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+
+  ZerophoneExtensie:
+    type: app-extension
+    platform: iOS
+    sources:
+      - SafariExtensie/Handler
+      - SafariExtensie/Gedeeld
+      - Zerophone/Settings.swift
+      - Zerophone/FilterRules.swift
+      - Zerophone/Platform.swift
+      - path: Zerophone/Resources/rules.json
+        buildPhase: resources
+      - path: SafariExtensie/gemaakt
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nl.paulquist.zerophone.safariproef.extensie
+    entitlements:
+      path: SafariExtensie/gemaakt-rechten/Extensie.entitlements
+      properties: *rechten
+    info:
+      path: SafariExtensie/gemaakt-rechten/Extensie-Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDisplayName: Zerophone
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.Safari.web-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SafariWebExtensionHandler
+
+  ZerophoneSafariTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [SafariExtensie/Tests]
+    dependencies: [{target: ZerophoneSafari}]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nl.paulquist.zerophone.safariproef.tests
+        GENERATE_INFOPLIST_FILE: YES
+  ZerophoneSafariUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [SafariExtensie/UITests]
+    dependencies: [{target: ZerophoneSafari}]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nl.paulquist.zerophone.safariproef.uitests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  ZerophoneSafari:
+    build:
+      targets:
+        ZerophoneSafari: all
+    test:
+      config: Debug
+      targets: [ZerophoneSafariTests, ZerophoneSafariUITests]
