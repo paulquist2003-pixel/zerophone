@@ -47,6 +47,7 @@
   var POST_THROTTLE_MS = 1500;
   var LOCK_MIN_OVERLAY = 0.85; // in DM's alleen een (bijna) schermvullende viewer op slot zetten
   var MAX_DEPTH = 12;          // zo ver omhoog zoeken naar slides rond de geopende video
+  var HELD_SWIPE_PX = 40;      // vanaf hier telt een tegengehouden veeg mee in de teller
   var MIN_MOVE_PX = 4;         // kleinere vingerbewegingen zijn nog geen veeg
 
   // ---------- hulpfuncties ----------
@@ -833,6 +834,12 @@
     if (!target || !c.contains(target)) return;
     if (innerScrollable(target, c, dy)) return;
     e.preventDefault();
+    // Eén keer per veeg omhoog tellen als tegengehouden. Niet aan het einde van een scrollend
+    // binnenvak: wie de reacties uitleest, wil niet doorswipen.
+    if (dy <= -HELD_SWIPE_PX && !touch.counted && !innerScrollable(target, c, -dy)) {
+      touch.counted = true;
+      post({ type: 'swipeHeld' });
+    }
   }
 
   // Alleen luisteren zolang er iets op slot zit: een niet-passieve touchmove maakt

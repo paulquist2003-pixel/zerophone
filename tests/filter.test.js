@@ -538,9 +538,11 @@ async function testProtection() {
   check('reel: geen swipeBlocked-bericht door alleen maskeren', env.byType('swipeBlocked').length === 0, env.messages);
 
   check('reel: veeg omhoog (volgende) tegengehouden', swipe(env, A, 0, -60) === true);
+  check('reel: tegengehouden veeg telt één keer', env.byType('swipeHeld').length === 1, env.messages);
   check('reel: veeg omlaag ook tegengehouden', swipe(env, A, 0, 60) === true);
   check('reel: opzij vegen mag', swipe(env, A, -80, -10) === false);
   check('reel: heel kleine beweging (tik) niet tegengehouden', swipe(env, A, 0, -2) === false);
+  check('reel: omlaag, opzij en klein tellen niet', env.byType('swipeHeld').length === 1, env.messages);
 
   // Binnenvak dat zelf scrolt (reacties) blijft werken
   const comments = scroller(env, 'comments', { scrollHeight: 1200, clientHeight: 300, r: rect(0, 500, 400, 300) });
@@ -549,6 +551,7 @@ async function testProtection() {
   check('reel: scrollend binnenvak (reacties) mag scrollen', swipe(env, line, 0, -60) === false);
   comments.scrollTop = 900; // onderaan
   check('reel: binnenvak onderaan -> veeg omhoog weer tegengehouden', swipe(env, line, 0, -60) === true);
+  check('reel: einde van de reacties telt niet als doorswipen', env.byType('swipeHeld').length === 1, env.messages);
 
   // Later toegevoegde slide wordt ook gemaskeerd
   const s4 = slide(env, 's4', rect(0, 2400, 400, 800));

@@ -733,6 +733,8 @@ extension WebViewStore: WKScriptMessageHandler {
                 StatsStore.shared.record(.swipe)
                 showBanner(Self.swipeBlockedText)
             }
+        case "swipeHeld":   // het scrollslot hield de veeg al tegen; alleen tellen, geen melding
+            StatsStore.shared.record(.swipe)
         case "tap":
             noteTap()
         case "health":
