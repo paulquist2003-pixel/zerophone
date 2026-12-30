@@ -13,8 +13,28 @@ enum Demo {
         guard let path, let file = Bundle.main.url(forResource: "demo", withExtension: "html"),
               let html = try? String(contentsOf: file, encoding: .utf8) else { return false }
         webView.loadHTMLString(html, baseURL: URL(string: "https://www.instagram.com" + path)!)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showTouches() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            if !UserDefaults.standard.bool(forKey: "zerophone.winkel") { showTouches() }
+        }
         return true
+    }
+
+    /// Verzonnen cijfers voor de winkelbeelden, voordat de tellers worden gelezen.
+    static func seed() {
+        let defaults = UserDefaults.standard
+        guard defaults.bool(forKey: "zerophone.winkel") else { return }
+        let minutes = [11, 14, 9, 17, 12, 15, 13], stopped = [3, 5, 4, 7, 6, 8, 9]
+        var usage: [String: Double] = [:], perDay: [String: Int] = [:]
+        for i in 0..<7 {
+            guard let date = Calendar.current.date(byAdding: .day, value: -i, to: Date()) else { continue }
+            let day = StatsStore.dayString(date)
+            usage[day] = Double(minutes[i] * 60)
+            perDay[day] = stopped[i]
+        }
+        defaults.set(usage, forKey: "zerophone.usage.secondsPerDay")
+        defaults.set(perDay, forKey: "zerophone.stats.perDay")
+        defaults.set(["reels": 17, "swipe": 14, "feedEnd": 11], forKey: "zerophone.stats.perKind")
+        defaults.set(true, forKey: "zerophone.reminders.on")
     }
 
     private static func showTouches() {

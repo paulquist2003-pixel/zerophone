@@ -1,0 +1,83 @@
+# Schermen voor de App Store in de vereiste maten: de echte app in de simulator op een
+# nagemaakte pagina met verzonnen accounts. Alleen op demo/winkelbeelden; niet mergen.
+name: Winkelbeelden
+
+on:
+  push:
+    branches: ["demo/winkelbeelden"]
+
+permissions:
+  contents: read
+
+jobs:
+  beelden:
+    name: Beelden (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [xcode-27, macos-26]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: XcodeGen installeren en project genereren
+        run: .github/scripts/xcodegen.sh
+
+      - name: Simulators kiezen
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available | grep -E "iOS|iPhone" || true
+          xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          best = {}
+          for runtime, devices in json.load(sys.stdin)["devices"].items():
+              m = re.search(r"iOS-(\d+)-(\d+)", runtime)
+              if not m: continue
+              for d in devices:
+                  n = d["name"]
+                  soort = "groot" if n.endswith("Pro Max") else "midden" if re.search(r"iPhone \d+ Pro$", n) else "duo" if "Duo" in n else None
+                  if not soort: continue
+                  key = (int(m[1]), int(m[2]), n)
+                  if soort not in best or key > best[soort][0]: best[soort] = (key, d["udid"])
+          for s, (k, u) in best.items(): print(s, u, k[2].replace(" ", "_"))' | tee "$RUNNER_TEMP/toestellen"
+
+      - name: Compileren
+        run: |
+          set -o pipefail
+          UDID=$(awk 'NR==1{print $2}' "$RUNNER_TEMP/toestellen")
+          xcodebuild build-for-testing -project Zerophone.xcodeproj -scheme Zerophone \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" 2>&1 \
+            | grep --line-buffered -E "error:|\*\* "
+
+      - name: Schermen vastleggen
+        timeout-minutes: 45
+        run: |
+          while read -r SOORT UDID NAAM <&3; do
+            echo "TOESTEL $SOORT $NAAM"
+            xcrun simctl bootstatus "$UDID" -b > /dev/null || true
+            for _ in $(seq 18); do
+              LOAD=$(sysctl -n vm.loadavg | awk '{print int($2)}')
+              [ "$LOAD" -lt "$(sysctl -n hw.ncpu)" ] && break
+              sleep 10
+            done
+            xcrun simctl ui "$UDID" appearance light
+            xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState discharging --batteryLevel 100 \
+              --cellularMode active --cellularBars 4 --wifiBars 3
+            xcodebuild test-without-building -project Zerophone.xcodeproj -scheme Zerophone \
+              -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -parallel-testing-enabled NO \
+              -resultBundlePath "$RUNNER_TEMP/$SOORT.xcresult" \
+              -only-testing:"ZerophoneUITests/Winkelbeelden" 2>&1 \
+              | grep --line-buffered -E "error:|Test Case|\*\* " || true
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$SOORT.xcresult" \
+              --output-path "$RUNNER_TEMP/schermen/$SOORT" || true
+            xcrun simctl shutdown "$UDID" || true
+          done 3< "$RUNNER_TEMP/toestellen"
+          find "$RUNNER_TEMP/schermen" -type f | xargs ls -la
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: winkelbeelden-${{ matrix.runner }}
+          path: ${{ runner.temp }}/schermen
+          retention-days: 30

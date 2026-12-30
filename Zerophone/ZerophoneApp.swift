@@ -5,6 +5,9 @@ struct ZerophoneApp: App {
     @State private var windowReady = false
 
     init() {
+        #if DEBUG
+        Demo.seed()
+        #endif
         SpeedStore.launchedAt = Date()
         // Wat in de wacht stond toepassen, zodat de pagina niet direct na de start nog eens laadt.
         ZerophoneSettings.shared.applyDue()
