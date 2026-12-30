@@ -325,6 +325,7 @@ final class WebViewStore: NSObject, ObservableObject {
     /// dan wacht het verversen tot je de chat verlaat: anders ben je kwijt wat je aan het typen was.
     func settingsChanged(byClock: Bool = false) {
         installScripts(RulesStore.shared.rules)
+        HealthStore.shared.startOver()   // andere onderdelen aan of uit: oude oordelen gelden niet meer
         lastHandledPath = nil
         refreshAfterChat = false
         guard didLoad, let url = webView.url else { return }
@@ -472,6 +473,25 @@ final class WebViewStore: NSObject, ObservableObject {
         let top = -scroll.adjustedContentInset.top
         guard scroll.isScrollEnabled, scroll.contentOffset.y > top + 1 else { return }
         scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: top), animated: true)
+    }
+
+    private func recordHealth(_ area: HealthArea, _ result: HealthResult) {
+        guard HealthStore.shared.record(area, result) else { return }
+        showBanner("Het filter mist misschien iets. Kijk in de tab Zerophone.")
+    }
+
+    /// Loopt filter.js vast voordat het klaar is met opstarten, dan kan het dat zelf niet melden.
+    /// Swift vraagt het daarom na elke lading na. Niet op facebook.com: daar hoort het niet te draaien.
+    private func checkFilterLoaded() {
+        guard let host = webView.url?.host?.lowercased(),
+              host == "instagram.com" || host.hasSuffix(".instagram.com") else { return }
+        Task { [weak self] in
+            guard let self,
+                  let loaded = try? await self.webView.callAsyncJavaScript(
+                    "return window.__SV_LOADED === true", arguments: [:], in: nil,
+                    contentWorld: Self.filterWorld) as? Bool, !loaded else { return }
+            self.recordHealth(.script, .fail)
+        }
     }
 
     /// Wat het filter nu op de pagina herkent: alleen aantallen en vaste woorden.
@@ -681,7 +701,7 @@ extension WebViewStore: WKScriptMessageHandler {
         case "health":
             if let area = (body["area"] as? String).flatMap(HealthArea.init(rawValue:)),
                let ok = body["ok"] as? Bool {
-                HealthStore.shared.record(area, ok: ok)
+                recordHealth(area, body["quiet"] as? Bool == true ? .quiet : ok ? .ok : .fail)
             }
         case "feedEnd":
             StatsStore.shared.record(.feedEnd)
@@ -779,6 +799,7 @@ extension WebViewStore: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         endRefreshing()
         checkSignIn()
+        checkFilterLoaded()
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {

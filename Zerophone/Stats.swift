@@ -240,63 +240,185 @@ final class SpeedStore: ObservableObject {
     }
 }
 
-/// De onderdelen van Instagram die het filter moet kunnen herkennen.
+/// Wat de zelfcontrole in filter.js (onderdeel 7) in de gaten houdt. Volgorde is belangrijk: de
+/// eerste die stuk is, bepaalt de uitleg in de tab Zerophone.
 enum HealthArea: String, CaseIterable {
-    case feed, profile
+    case script, language, swipe, feed, suggested, profile, cover, search, video
 
     var label: String {
         switch self {
-        case .feed: return "Hoofdfeed"
-        case .profile: return "Profielen en posts"
+        case .script: return "Filter draait"
+        case .language: return "Taal van Instagram"
+        case .swipe: return "Reels op een ander adres"
+        case .feed: return "Posts in de feed"
+        case .suggested: return "Voorgestelde posts"
+        case .profile: return "Volg je dit account"
+        case .cover: return "Afgeschermde profielen"
+        case .search: return "Zoeken zonder raster"
+        case .video: return "Doorswipen"
+        }
+    }
+
+    /// Wat je ervan merkt.
+    var problem: String {
+        switch self {
+        case .script: return "Een deel van het filter werkt niet. Er kunnen dingen door komen die je had uitgezet."
+        case .language: return "Instagram staat in een taal die Zerophone niet kent. Zet Instagram op Nederlands of Engels, dan werkt het filter weer."
+        case .swipe: return "Reels lijken op een nieuwe plek te staan, waar Zerophone ze nog niet tegenhoudt."
+        case .feed: return "Zerophone herkent de posts in je feed niet goed meer. Er kunnen voorgestelde posts tussen staan."
+        case .suggested: return "Zerophone herkent voorgestelde posts niet goed meer. Je kunt ze in je feed tegenkomen."
+        case .profile: return "Zerophone ziet op profielen niet goed meer wie je volgt. Accounts die je niet volgt kunnen open staan."
+        case .cover: return "Op profielen die je niet volgt, komen toch foto's in beeld."
+        case .search: return "Bij het zoeken komen toch foto's uit Verkennen in beeld."
+        case .video: return "Zerophone houdt doorswipen in een reel misschien niet meer tegen."
+        }
+    }
+
+    /// Zoveel keer achter elkaar mis: dan is het stuk. Eén keer kan een vreemde pagina zijn.
+    var brokenAfter: Int {
+        switch self {
+        case .script, .language, .swipe: return 2
+        default: return 3
         }
     }
 }
 
+enum HealthResult: String {
+    case ok, fail
+    /// Genoeg gezien, maar niets te filteren. Gewoon als je veel mensen volgt; verdacht als er tot
+    /// nu toe bijna altijd iets te filteren was.
+    case quiet
+}
+
 enum HealthState: Equatable {
-    case unknown, working, broken
+    case unknown, working, suspect, broken
 
     var label: String {
         switch self {
         case .unknown: return "nog niet gecontroleerd"
         case .working: return "werkt"
-        case .broken: return "herkent niets meer"
+        case .suspect: return "misschien stuk"
+        case .broken: return "werkt niet"
         }
     }
 }
 
 /// Zelfcontrole van het filter. Verandert Instagram zijn pagina's, dan laat het filter stil alles
-/// door; hier wordt dat zichtbaar. Onthoudt per onderdeel alleen of het de laatste keren lukte.
-/// Alles blijft op het toestel (UserDefaults).
+/// door; hier wordt dat zichtbaar. Onthoudt per onderdeel alleen of het de laatste keren lukte, en
+/// wanneer. Alles blijft op het toestel (UserDefaults).
 @MainActor
 final class HealthStore: ObservableObject {
     static let shared = HealthStore()
 
-    /// Zoveel keer achter elkaar niets herkend: het filter is stuk. Eén keer kan een foutpagina zijn.
-    static let brokenAfter = 3
+    struct Entry: Codable, Equatable {
+        let result: String
+        let at: Date
+    }
 
-    @Published private(set) var recent: [String: [Bool]]
+    /// Zoveel keer moet er ooit iets te filteren zijn geweest, voordat "niets gezien" iets zegt.
+    static let baselineNeeded = 5
+    /// En zoveel keer achter elkaar niets gezien is dan verdacht.
+    static let quietLimit = 8
+    /// Oudere oordelen tellen niet meer mee.
+    static let maxAge: TimeInterval = 14 * 24 * 3600
+
+    private struct Saved: Codable {
+        var entries: [String: [Entry]] = [:]
+        /// Hoe vaak het onderdeel ooit werkte, ook in eerdere versies van de app.
+        var worked: [String: Int] = [:]
+        /// Versie van app en regels waar de oordelen bij horen.
+        var version = ""
+        /// Weggetikt tot de volgende versie.
+        var dismissed: [String] = []
+    }
+
+    @Published private var saved: Saved
     private let defaults: UserDefaults
-    private static let key = "zerophone.health.recent"
+    private static let key = "zerophone.health.v2"
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, version: String? = nil) {
         self.defaults = defaults
-        recent = defaults.dictionary(forKey: Self.key) as? [String: [Bool]] ?? [:]
+        saved = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) } ?? Saved()
+        defaults.removeObject(forKey: "zerophone.health.recent")   // oude vorm, tot en met build 16
+        // Een nieuwe versie kan het probleem hebben opgelost: opnieuw beginnen met oordelen.
+        let current = version ?? Self.currentVersion
+        if saved.version != current {
+            saved.version = current
+            startOver()
+        }
     }
 
-    func record(_ area: HealthArea, ok: Bool) {
-        recent[area.rawValue] = Array(((recent[area.rawValue] ?? []) + [ok]).suffix(10))
-        defaults.set(recent, forKey: Self.key)
+    private static var currentVersion: String {
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
+        return "\(build)/\(RulesStore.shared.rules.version)"
     }
 
-    func state(_ area: HealthArea) -> HealthState {
-        let results = recent[area.rawValue] ?? []
-        guard !results.isEmpty else { return .unknown }
-        let last = results.suffix(Self.brokenAfter)
-        if last.count == Self.brokenAfter && !last.contains(true) { return .broken }
-        return results.contains(true) ? .working : .unknown
+    /// Geeft `true` als dit onderdeel hiermee net stuk is gegaan en dat nog niet was weggetikt.
+    @discardableResult
+    func record(_ area: HealthArea, _ result: HealthResult, now: Date = Date()) -> Bool {
+        let before = needsAttention(area, now: now)
+        let entries = (saved.entries[area.rawValue] ?? []) + [Entry(result: result.rawValue, at: now)]
+        saved.entries[area.rawValue] = Array(entries.suffix(20))
+        if result == .ok {
+            saved.worked[area.rawValue, default: 0] += 1
+            saved.dismissed.removeAll { $0 == area.rawValue }   // gaat het later weer stuk, dan opnieuw melden
+        }
+        save()
+        return !before && needsAttention(area, now: now)
     }
 
-    var anyBroken: Bool { HealthArea.allCases.contains { state($0) == .broken } }
+    func results(_ area: HealthArea, now: Date = Date()) -> [HealthResult] {
+        (saved.entries[area.rawValue] ?? [])
+            .filter { abs(now.timeIntervalSince($0.at)) < Self.maxAge }
+            .compactMap { HealthResult(rawValue: $0.result) }
+    }
+
+    func state(_ area: HealthArea, now: Date = Date()) -> HealthState {
+        let results = results(area, now: now)
+        guard let last = results.last else { return .unknown }
+        let sinceWorking = results.reversed().prefix { $0 != .ok }
+        if sinceWorking.filter({ $0 == .fail }).count >= area.brokenAfter { return .broken }
+        if sinceWorking.count >= Self.quietLimit, (saved.worked[area.rawValue] ?? 0) >= Self.baselineNeeded { return .suspect }
+        // Eén misser na een lange tijd goed is nog geen oordeel waard; alleen missers wel "onbekend".
+        return results.contains(.ok) || last == .quiet ? .working : .unknown
+    }
+
+    /// Laatste moment waarop er iets te oordelen viel. Blijft dit leeg, dan zegt "geen melding" niets.
+    var lastChecked: Date? {
+        HealthArea.allCases.filter { $0 != .script }
+            .compactMap { saved.entries[$0.rawValue]?.last?.at }
+            .max()
+    }
+
+    /// Het belangrijkste onderdeel dat aandacht vraagt.
+    var warning: HealthArea? {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "zerophone.testHealth") { return .suggested }   // schermafdruk in de UI-test
+        #endif
+        return HealthArea.allCases.first { needsAttention($0) }
+    }
+
+    private func needsAttention(_ area: HealthArea, now: Date = Date()) -> Bool {
+        let state = state(area, now: now)
+        return (state == .broken || state == .suspect) && !saved.dismissed.contains(area.rawValue)
+    }
+
+    /// "Verberg": alles wat nu stuk is niet meer melden, tot het weer werkte of tot een nieuwe versie.
+    func dismissWarnings() {
+        saved.dismissed += HealthArea.allCases.filter { needsAttention($0) }.map(\.rawValue)
+        save()
+    }
+
+    /// Bij een nieuwe versie of andere schakelaars: oude oordelen zeggen dan niets meer.
+    func startOver() {
+        saved.entries = [:]
+        saved.dismissed = []
+        save()
+    }
+
+    private func save() {
+        defaults.set(try? JSONEncoder().encode(saved), forKey: Self.key)
+    }
 
     /// Tekst voor "Deel controle": versie, toestel en aantallen. Geen namen of inhoud.
     func report(page: String) -> String {
@@ -304,14 +426,15 @@ final class HealthStore: ObservableObject {
         let version = info?["CFBundleShortVersionString"] as? String ?? "?"
         let build = info?["CFBundleVersion"] as? String ?? "?"
         let areas = HealthArea.allCases.map { area in
-            let results = (recent[area.rawValue] ?? []).map { $0 ? "ja" : "nee" }.joined(separator: " ")
+            let words: [HealthResult: String] = [.ok: "ja", .fail: "nee", .quiet: "niets"]
+            let results = results(area).compactMap { words[$0] }.joined(separator: " ")
             return "\(area.label): \(state(area).label) [\(results)]"
         }
         let speed = SpeedStore.shared
         let start = speed.medianStartSeconds.map { String(format: "%.1f s", $0) } ?? "geen"
         let commit = speed.firstCommitSeconds.map { String(format: "%.1f s", $0) } ?? "?"
         let ready = speed.lastStartSeconds.map { String(format: "%.1f s", $0) } ?? "?"
-        return (["Zerophone \(version) (\(build)), iOS \(ProcessInfo.processInfo.operatingSystemVersion.majorVersion).\(ProcessInfo.processInfo.operatingSystemVersion.minorVersion)"]
+        return (["Zerophone \(version) (\(build)), iOS \(ProcessInfo.processInfo.operatingSystemVersion.majorVersion).\(ProcessInfo.processInfo.operatingSystemVersion.minorVersion), regels \(RulesStore.shared.rules.version)"]
             + areas
             + ["Start (mediaan): \(start)",
                "Laatste start: antwoord na \(commit), klaar na \(ready)",

@@ -11,7 +11,7 @@
 //     4b. Afscherming: scrollslot en maskeren, zodat de volgende video niet eens in beeld komt
 //  5. Routes en klikken op geblokkeerde links doorgeven aan Swift
 //  6. Klaar-signaal: Swift houdt het eigen laadscherm vast tot de site echt iets toont
-//  7. Zelfcontrole: herkent het filter de feed en profielen nog?
+//  7. Zelfcontrole: doet het filter nog wat het moet doen, ook als Instagram verandert?
 //
 // Draait in een eigen, afgeschermde JavaScript-wereld (WKContentWorld "zerophone"): dezelfde
 // DOM, maar de scripts van de site zien de variabelen hieronder niet en kunnen geen berichten
@@ -88,6 +88,17 @@
     return { action: 'allow' };
   }
   window.__SV_classify = classify; // handig bij debuggen via Web Inspector
+
+  // Elk onderdeel apart uitvoeren: gaat er één stuk (bijv. een selector die WebKit niet kent), dan
+  // blijven de andere werken en meldt de zelfcontrole het. `name` is een vast woord.
+  var stepErrors = {};
+  function guarded(name, fn, arg) {
+    try { fn(arg); } catch (e) {
+      if (stepErrors[name]) return;
+      stepErrors[name] = true;
+      post({ type: 'health', area: 'script', ok: false });
+    }
+  }
 
   // ---------- 1. CSS ----------
 
@@ -588,7 +599,8 @@
         if (v === guard.anchor && mode === 'overlay') scheduleRelease();
         continue;
       }
-      if (!mode || !isTall(e.boundingClientRect)) continue;
+      if (!mode) { if (e.intersectionRatio >= 0.6) watchStray(v, e.boundingClientRect); continue; }
+      if (!isTall(e.boundingClientRect)) continue;
       if (e.intersectionRatio >= 0.6) consider(v, mode, e.boundingClientRect);
       else if (v === guard.anchor || guard.blocked.has(v)) guard.visible.add(v);
     }
@@ -882,32 +894,228 @@
   window.addEventListener('load', function () { setTimeout(sendReady, READY_AFTER_LOAD_MS); });
 
   // ---------- 7. Zelfcontrole ----------
-  // Verandert Instagram zijn pagina's, dan herkent het filter posts of knoppen niet meer en laat
-  // het stil alles door. Daarom per bezochte pagina één oordeel aan Swift: herkend of niet.
-  // Er gaan alleen aantallen en vaste codes mee, nooit namen, teksten of paden.
+  // Verandert Instagram zijn pagina's, dan herkent het filter iets niet meer en laat het stil alles
+  // door. Kijken of een selector nog iets vindt is niet genoeg: posts kunnen nog herkend worden
+  // terwijl de Volgen-knop anders heet. Daarom kijkt de controle vooral naar het resultaat: wat
+  // staat er groot in beeld dat er niet hoort te staan?
+  // Per bezochte pagina en per onderdeel hooguit één oordeel aan Swift, en alleen als er genoeg op de
+  // pagina staat om te oordelen (geen oordeel bij een trage verbinding of een foutpagina):
+  //   ok: true   werkt        ok: false  werkt niet        quiet: true  niets te filteren gezien
+  // Er gaan alleen vaste codes mee, nooit namen, teksten of paden, en alles blijft op het toestel.
+  // De drempels zijn niet op de echte site gecontroleerd.
 
-  var HEALTH_MS = 6000;
-  var health = { path: null, timer: null };
+  var HEALTH_STEPS = env.healthSteps || [6000, 6000, 12000]; // kijken na 6, 12 en 24 s
+  var ENOUGH_POSTS = 8;        // zoveel posts gezien: genoeg voor een oordeel over voorgestelde posts
+  var ENOUGH_WAIT_MS = 1000;
+  var SAME_LABEL_POSTS = 3;    // dezelfde onbekende knop boven zoveel posts: een nieuwe Volgen-knop
+  var LOOSE_MEDIA = 3;         // zoveel grote beelden onder elkaar buiten een herkende post
+  var STRAY_VIDEOS = 3;        // zoveel schermvullende video's onder elkaar op een onbekende pagina
+  var MEDIA = 'img,video,[style*="background-image"]';
+  var PROFILE_LINK = /^\/[^\/]+\/?$/;
+  var hc = cfg.health || {};
+  var ignoredLabels = toSet(hc.ignoreLabels);
+  var health = { path: null, timer: null, soon: null, step: 0, sent: {}, seen: new WeakSet(), posts: 0, hidden: false };
+  var stray = { section: null, last: null, count: 0, seen: new WeakSet(), sent: false };
 
   function loggedOut() {
     return !!document.querySelector('input[type="password"],a[href*="/accounts/login"]');
   }
 
+  function verdict(area, result) {
+    if (health.sent[area] !== undefined) return;
+    health.sent[area] = result;
+    if (area === 'script' && result === false) return; // al gemeld door guarded
+    post(result === 'quiet' ? { type: 'health', area: area, ok: true, quiet: true } : { type: 'health', area: area, ok: result });
+  }
+
+  // Zichtbare beelden van minstens dit formaat, met hun plek.
+  function bigMedia(root, minWidth, minHeight) {
+    var out = [];
+    var list = root.querySelectorAll(MEDIA);
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i].getBoundingClientRect();
+      if (r.width < minWidth || r.height < minHeight) continue;
+      if (window.getComputedStyle(list[i]).visibility !== 'visible') continue;
+      out.push({ el: list[i], top: r.top, left: r.left });
+    }
+    return out;
+  }
+
+  // Grote beelden onder elkaar die niet in een herkende post zitten (naast elkaar telt als één).
+  function looseMedia() {
+    var tops = [];
+    bigMedia(document.body, window.innerWidth * 0.6, 150).forEach(function (m) {
+      if (m.el.closest(ff.postSelector)) return;
+      if (tops.every(function (t) { return Math.abs(t - m.top) >= 150; })) tops.push(m.top);
+    });
+    return tops.length;
+  }
+
+  // Een raster van foto's: minstens twee rijen met minstens twee beelden. Eén rij is geen raster
+  // (voorgestelde accounts), en een beeld dat naar een profiel linkt is een profielfoto.
+  function showsGrid(root) {
+    var rows = {};
+    bigMedia(root, window.innerWidth * 0.25, 80).forEach(function (m) {
+      var a = m.el.closest('a[href]');
+      if (a && PROFILE_LINK.test(a.getAttribute('href'))) return;
+      var row = Math.round(m.top / 20);
+      (rows[row] = rows[row] || {})[Math.round(m.left / 20)] = true;
+    });
+    return Object.keys(rows).filter(function (k) { return Object.keys(rows[k]).length >= 2; }).length >= 2;
+  }
+
+  // Staat boven het beeld van meerdere posts dezelfde onbekende knop? Zo valt een hernoemde
+  // Volgen-knop op zonder dat we de nieuwe tekst hoeven te kennen. Een accountnaam telt niet mee.
+  function repeatedLabel() {
+    var posts = document.querySelectorAll(ff.postSelector);
+    var counts = Object.create(null);
+    for (var i = 0; i < posts.length; i++) {
+      var p = posts[i];
+      if (p.hasAttribute('data-sv-hidden') || p.querySelector(ff.postSelector)) continue;
+      var big = bigMedia(p, window.innerWidth * 0.6, 150)[0];
+      if (!big) continue;
+      var inPost = Object.create(null);
+      var buttons = p.querySelectorAll('button,[role="button"]');
+      for (var j = 0; j < buttons.length; j++) {
+        var b = buttons[j];
+        if (!(b.compareDocumentPosition(big.el) & 4) || b.contains(big.el)) break; // vanaf het beeld
+        var t = (b.textContent || '').trim();
+        if (!t || t.length > 30 || inPost[t] || ignoredLabels[t] || ffTexts[t] || !/[^\d\s.,:]/.test(t)) continue;
+        if (b.closest('a[href]') || linksTo(p, t)) continue;
+        inPost[t] = true;
+        counts[t] = (counts[t] || 0) + 1;
+        if (counts[t] >= SAME_LABEL_POSTS) return true;
+      }
+    }
+    return false;
+  }
+
+  function linksTo(root, name) {
+    var links = root.querySelectorAll('a[href]');
+    for (var i = 0; i < links.length; i++) {
+      if (norm(links[i].getAttribute('href')) === '/' + name.toLowerCase() + '/') return true;
+    }
+    return false;
+  }
+
+  // Bij elke verwerkte ronde op de feed: hoeveel nieuwe posts, en is er iets verborgen?
+  function watchFeed() {
+    if (!onFeed() || health.path !== location.pathname || health.sent.suggested !== undefined) return;
+    var posts = document.querySelectorAll(ff.postSelector);
+    for (var i = 0; i < posts.length; i++) {
+      if (posts[i].hasAttribute('data-sv-hidden')) health.hidden = true;
+      if (health.seen.has(posts[i])) continue;
+      health.seen.add(posts[i]);
+      health.posts++;
+    }
+    // Even wachten: de knoppen en beelden van de nieuwste posts staan er misschien nog niet.
+    if (health.posts >= ENOUGH_POSTS && !health.soon) health.soon = setTimeout(judgeSoon, ENOUGH_WAIT_MS);
+  }
+
+  function judgeSoon() {
+    health.soon = null;
+    if (onFeed() && health.path === location.pathname && !document.hidden && !loggedOut()) guarded('controle', judgeSuggested);
+  }
+
+  function judgeSuggested() {
+    if (health.hidden) verdict('suggested', true);
+    else if (repeatedLabel()) verdict('suggested', false);
+    else if (health.posts >= ENOUGH_POSTS) verdict('suggested', 'quiet');
+  }
+
+  function judgeFeed() {
+    var posts = document.querySelectorAll(ff.postSelector).length;
+    var loose = looseMedia();
+    if (loose >= LOOSE_MEDIA || (!posts && loose >= 2)) verdict('feed', false);
+    else if (posts) verdict('feed', true);
+    judgeSuggested();
+  }
+
+  function judgeProfile() {
+    var main = document.querySelector('main,[role="main"]') || document.body;
+    var rel = relationState();
+    if (rel !== 'unknown') verdict('profile', true);
+    else if (hasTextButton(main)) verdict('profile', false);
+    if (rel !== 'stranger' || /\/(p|reel|tv)\//.test(norm(location.pathname))) return;
+    if (showsGrid(main)) verdict('cover', false);
+    else if (main.querySelector(fg.hidePostLinks.join(','))) verdict('cover', true);
+  }
+
+  function hasTextButton(root) {
+    var buttons = root.querySelectorAll('button,[role="button"]');
+    for (var i = 0; i < buttons.length; i++) if ((buttons[i].textContent || '').trim()) return true;
+    return false;
+  }
+
+  function judgeSearch() {
+    if (showsGrid(document.body)) verdict('search', false);
+    else if (document.querySelector(sip.inputSelector) && document.querySelector(sip.coverSelectors.join(','))) verdict('search', true);
+  }
+
+  function judgeReel() {
+    if (guard.anchor) { verdict('video', true); return; }
+    var vids = document.getElementsByTagName('video');
+    for (var i = 0; i < vids.length; i++) {
+      var r = vids[i].getBoundingClientRect();
+      if (isTall(r) && r.top < viewportH() * 0.3 && r.bottom > viewportH() * 0.5) { verdict('video', false); return; }
+    }
+  }
+
+  // De knopteksten staan alleen in bepaalde talen in de regels. Pas een oordeel "onbekende taal" als
+  // er ook niets herkend is.
+  function judgeLanguage(last) {
+    var lang = (document.documentElement.lang || '').toLowerCase().split('-')[0];
+    if (!lang || !hc.languages) return;
+    if (hc.languages.indexOf(lang) !== -1) { verdict('language', true); return; }
+    if (onFeed()) {
+      if (!health.hidden && (last || health.posts >= ENOUGH_POSTS) && health.posts) verdict('language', false);
+    } else if (relationState() === 'unknown') verdict('language', false);
+  }
+
+  // Schermvullende video's onder elkaar op een pagina die geen feed, story, chat of losse post is:
+  // waarschijnlijk staat de Reels-feed op een nieuw adres.
+  function watchStray(v, rect) {
+    var p = norm(location.pathname);
+    if (onFeed() || startsWithAny(p, vg.exemptPathPrefixes) || /\/(p|reel|tv)\//.test(p)) return;
+    if (rect.height < viewportH() * 0.7) return;
+    var section = p.split('/')[1];
+    if (stray.section !== section) { stray.section = section; stray.last = null; stray.count = 0; stray.sent = false; stray.seen = new WeakSet(); }
+    if (stray.sent || stray.seen.has(v)) return;
+    stray.seen.add(v);
+    if (stray.last && stray.last.isConnected && !verticallyApart(stray.last, rect)) return; // opzij bladeren
+    stray.last = v;
+    if (++stray.count >= STRAY_VIDEOS) { stray.sent = true; post({ type: 'health', area: 'swipe', ok: false }); }
+  }
+
   function checkHealth() {
     health.timer = null;
-    if (location.pathname !== health.path || document.hidden || loggedOut()) return;
-    if (onFeed()) {
-      post({ type: 'health', area: 'feed', ok: !!document.querySelector(ff.postSelector) });
-    } else if (fg && gate.path === location.pathname) {
-      post({ type: 'health', area: 'profile', ok: relationState() !== 'unknown' });
+    if (location.pathname !== health.path) return;
+    var last = health.step === HEALTH_STEPS.length - 1;
+    if (!document.hidden) {
+      verdict('script', !Object.keys(stepErrors).length);
+      if (!loggedOut() && document.body) guarded('controle', judge, last);
     }
+    if (last) return;
+    health.step++;
+    health.timer = setTimeout(checkHealth, HEALTH_STEPS[health.step]);
+  }
+
+  function judge(last) {
+    if (onFeed()) { judgeFeed(); judgeLanguage(last); }
+    else if (sip && search.on) judgeSearch();
+    else if (vg && guardMode() === 'page') judgeReel();
+    else if (fg && gate.path === location.pathname) { judgeProfile(); judgeLanguage(last); }
   }
 
   function scheduleHealth() {
     if (health.path === location.pathname) return;
     health.path = location.pathname;
+    health.step = 0;
+    health.sent = {};
+    health.posts = 0;
+    health.hidden = false;
     if (health.timer) clearTimeout(health.timer);
-    health.timer = setTimeout(checkHealth, HEALTH_MS);
+    health.timer = setTimeout(checkHealth, HEALTH_STEPS[0]);
   }
 
   function pageKind() {
@@ -937,7 +1145,13 @@
       hoofdvak: count('main,[role="main"]'),
       scrollslot: !!prot.lockEl,
       gemaskeerd: prot.masked.length,
-      zoekenZonderHerladen: search.result
+      zoekenZonderHerladen: search.result,
+      losseBeelden: ff && onFeed() ? looseMedia() : 'nvt',
+      onbekendeKnopBovenPosts: ff && onFeed() ? repeatedLabel() : 'nvt',
+      oordeel: Object.keys(health.sent).map(function (k) {
+        return k + '=' + (health.sent[k] === 'quiet' ? 'niets gezien' : health.sent[k] ? 'ja' : 'nee');
+      }).join(' ') || 'nog geen',
+      fouten: Object.keys(stepErrors).join(' ') || 'geen'
     };
   };
 
@@ -959,35 +1173,38 @@
     timer = setTimeout(flush, Math.max(0, THROTTLE_MS - (Date.now() - lastFlush)));
   }
 
+  function filterIn(root) {
+    guarded('teksten', applyTextRulesIn, root);
+    guarded('feedfilter', applyFeedFilterIn, root);
+    guarded('video', observeVideosIn, root);
+  }
+
   function flush() {
     if (timer) clearTimeout(timer);
     timer = null;
     lastFlush = Date.now();
-    ensureStyle();
-    lockZoom();
+    guarded('stijl', ensureStyle);
+    guarded('zoom', lockZoom);
     if (fullPass) {
       if (document.body) {
         fullPass = false;
         queue = [];
-        applyTextRulesIn(document.body);
-        applyFeedFilterIn(document.body);
-        observeVideosIn(document.body);
+        filterIn(document.body);
       }
     } else {
       var roots = queue;
       queue = [];
       for (var i = 0; i < roots.length; i++) {
         if (!roots[i].isConnected) continue;
-        applyTextRulesIn(roots[i]);
-        applyFeedFilterIn(roots[i]);
-        observeVideosIn(roots[i]);
+        filterIn(roots[i]);
       }
     }
     report();
-    checkReady();
-    updateFeedEnd();
-    updateFollowGate();
-    maintainProtection();
+    guarded('klaar', checkReady);
+    guarded('einde', updateFeedEnd);
+    guarded('volgpoort', updateFollowGate);
+    guarded('video', maintainProtection);
+    guarded('controle', watchFeed);
   }
 
   // ---------- 5. Routes en klikken ----------
@@ -1000,15 +1217,15 @@
   }
 
   function onRouteChange() {
-    updateSearchCover();
+    guarded('zoeken', updateSearchCover);
     report();
     scheduleHealth();
-    updateFollowGate();
+    guarded('volgpoort', updateFollowGate);
     // Terug op de feed: bestaande posts opnieuw nalopen (Instagram hergebruikt soms de DOM).
-    if (onFeed()) applyFeedFilterIn(document.body);
+    if (onFeed()) guarded('feedfilter', applyFeedFilterIn, document.body);
     // Feed opnieuw opgebouwd (het blok is weg): opnieuw tellen. Anders alleen de kaart bijwerken.
     if (feedEnd.ended && (!feedEnd.el || !feedEnd.el.isConnected)) resetFeedEnd();
-    updateFeedEnd();
+    guarded('einde', updateFeedEnd);
     // Andere pagina: slot en maskers direct eraf, anders blijft bijv. de feed op slot staan.
     if (vg) resetGuardIfMoved();
   }
@@ -1041,24 +1258,25 @@
 
   ensureStyle();
   new MutationObserver(function (records) {
-    updateSearchCover(); // vóór het tekenen, dus geen glimp van het raster
+    guarded('zoeken', updateSearchCover); // vóór het tekenen, dus geen glimp van het raster
     for (var i = 0; i < records.length; i++) {
       var r = records[i];
       if (r.type === 'characterData') {
-        if (hasTextRules) checkText(r.target);
-        if (ff) applyFeedFilterIn(r.target);
+        if (hasTextRules) guarded('teksten', checkText, r.target);
+        if (ff) guarded('feedfilter', applyFeedFilterIn, r.target);
         continue;
       }
       for (var j = 0; j < r.addedNodes.length; j++) {
         var n = r.addedNodes[j];
-        if (n.nodeType === 3) { if (hasTextRules) checkText(n); if (ff) applyFeedFilterIn(n); } else if (n.nodeType === 1) enqueue(n);
+        if (n.nodeType === 3) { if (hasTextRules) guarded('teksten', checkText, n); if (ff) guarded('feedfilter', applyFeedFilterIn, n); } else if (n.nodeType === 1) enqueue(n);
       }
     }
     // Eerste echte inhoud: meteen filteren en melden, niet op de volgende ronde wachten.
     if (!readySent && hasContent()) flush(); else schedule();
   }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   document.addEventListener('DOMContentLoaded', function () { schedule(); report(); });
-  updateSearchCover();
+  guarded('zoeken', updateSearchCover);
   report();
   scheduleHealth();
+  window.__SV_LOADED = true; // tot hier gekomen; Swift controleert dit na elke lading
 })();

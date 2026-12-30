@@ -3,12 +3,14 @@
   "private": true,
   "description": "jsdom-tests voor Zerophone/Resources/filter.js en rules.json",
   "scripts": {
-    "test": "node filter.test.js"
+    "test": "node filter.test.js",
+    "test:wijzigingen": "node wijzigingen.test.js"
   },
   "engines": {
     "node": ">=22.22.2"
   },
   "devDependencies": {
-    "jsdom": "31.3.0"
+    "jsdom": "31.3.0",
+    "puppeteer-core": "26.3.0"
   }
 }

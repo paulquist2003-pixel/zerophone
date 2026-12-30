@@ -44,3 +44,8 @@ jobs:
 
       - name: Tests draaien
         run: npm test
+
+      # Echte Chrome (staat al op de runner) met nagemaakte pagina's; er gaat niets naar Instagram.
+      - name: Nagebootste wijzigingen van Instagram
+        if: always()
+        run: npm run test:wijzigingen
