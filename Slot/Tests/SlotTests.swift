@@ -46,7 +46,8 @@ final class SlotTests: XCTestCase {
     }
 
     func testPeriodeIsAltijdLangGenoegEnKorterDanEenDag() {
-        for minutes in [1.0, 10, 15, 60, 23 * 60, 24 * 60, 25 * 60] {
+        let durations: [Double] = [1, 10, 15, 60, 1380, 1440, 1500]
+        for minutes in durations {
             let until = t0.addingTimeInterval(minutes * 60)
             let length = until.timeIntervalSince(AppLock.scheduleStart(now: t0, until: until))
             XCTAssertGreaterThanOrEqual(length, 15 * 60, "\(minutes) min")

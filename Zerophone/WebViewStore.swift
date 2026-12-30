@@ -636,10 +636,16 @@ enum LoadProblem {
         }
     }
 
-    var text: String {
+    @MainActor var text: String {
         switch self {
         case .offline: return "Controleer je internet en probeer het opnieuw."
-        case .screenTime: return "Staat instagram.com bij de websitelimieten van Schermtijd? Haal hem daar weg: de limiet hoort op de app, niet op de website."
+        case .screenTime:
+            #if ZEROPHONE_APPLOCK
+            if ZerophoneSettings.shared.isOn(.lockApp) {
+                return "Misschien blokkeert het slot op de Instagram-app ook Zerophone. Zet het in de instellingen uit; de eerste tien minuten kan dat direct."
+            }
+            #endif
+            return "Staat instagram.com bij de websitelimieten van Schermtijd? Haal hem daar weg: de limiet hoort op de app, niet op de website."
         case .other: return "Probeer het over een tijdje opnieuw."
         }
     }
