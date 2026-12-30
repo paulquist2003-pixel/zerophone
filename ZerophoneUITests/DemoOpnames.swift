@@ -163,6 +163,9 @@ final class DemoOpnames: XCTestCase {
         sleep(1)
         paste.tap()
         XCTAssertTrue(text(app, containing: "Hij zit er elke ochtend.").waitForExistence(timeout: 20))
+        sleep(2)
+        let play = app.webViews.buttons["Afspelen"].firstMatch
+        if play.waitForExistence(timeout: 5) { play.tap() }
         sleep(4)
         for _ in 0..<3 { swipe(app, from: 0.68, to: 0.3); sleep(2) }
         sleep(2)
